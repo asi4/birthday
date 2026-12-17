@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>חוגגים</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎁</text></svg>">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"%3E%3Crect width="512" height="512" rx="112" fill="%23F4F7F3"/%3E%3Ccircle cx="112" cy="128" r="11" fill="%23E8B93A"/%3E%3Crect x="388" y="100" width="22" height="22" rx="4" fill="%234E9C95" transform="rotate%2824 399 111%29"/%3E%3Ccircle cx="414" cy="322" r="9" fill="%23F28AA0"/%3E%3Crect x="88" y="318" width="20" height="20" rx="4" fill="%23E8B93A" transform="rotate%28-18 98 328%29"/%3E%3Cpath d="M256 378 C 234 400 278 414 256 438 C 238 458 266 470 258 490" fill="none" stroke="%235B6B6F" stroke-width="7" stroke-linecap="round"/%3E%3Cpath d="M256 66 C 334 66 386 128 386 206 C 386 288 324 350 256 360 C 188 350 126 288 126 206 C 126 128 178 66 256 66 Z" fill="%23D2384F"/%3E%3Cpath d="M246 358 L266 358 L272 382 L240 382 Z" fill="%23A5243A"/%3E%3Cellipse cx="196" cy="140" rx="30" ry="50" fill="%23FFFFFF" opacity=".35" transform="rotate%2828 196 140%29"/%3E%3Cellipse cx="190" cy="250" rx="19" ry="11" fill="%23FF9CAD" opacity=".75"/%3E%3Cellipse cx="322" cy="250" rx="19" ry="11" fill="%23FF9CAD" opacity=".75"/%3E%3Ccircle cx="222" cy="220" r="12" fill="%233A1219"/%3E%3Ccircle cx="290" cy="220" r="12" fill="%233A1219"/%3E%3Ccircle cx="226" cy="216" r="4" fill="%23FFFFFF"/%3E%3Ccircle cx="294" cy="216" r="4" fill="%23FFFFFF"/%3E%3Cpath d="M234 254 Q256 276 278 254" fill="none" stroke="%233A1219" stroke-width="8" stroke-linecap="round"/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&family=Secular+One&display=swap" rel="stylesheet">
@@ -36,13 +37,14 @@ a{color:inherit}
 /* header */
 .top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
 .top .wrap{display:flex;align-items:center;gap:20px;min-height:60px;flex-wrap:wrap}
-.brand{font-family:'Secular One',sans-serif;font-size:24px;text-decoration:none}
+.brand{font-family:'Secular One',sans-serif;font-size:24px;text-decoration:none;display:flex;align-items:center;gap:8px}
+.logo{width:34px;height:34px;flex:none}
 nav{display:flex;gap:4px}
 nav a{text-decoration:none;padding:6px 12px;border-radius:8px;color:var(--muted);font-weight:600}
 nav a[aria-current="page"]{color:var(--ink);background:var(--soft)}
 #sync{margin-inline-start:auto;font-size:14px}
 
-main{padding:28px 0 80px}
+main.wrap{padding-top:28px;padding-bottom:80px}
 section{margin-top:36px}
 .sec-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
 
@@ -87,6 +89,16 @@ section{margin-top:36px}
 .p2{background:var(--soft);color:var(--muted)}
 .p3{border:1px solid var(--line);color:var(--muted)}
 .year{font-family:'Secular One',sans-serif;font-size:18px;color:var(--muted);margin:18px 0 8px}
+
+/* credits */
+.balance{font-family:'Secular One',sans-serif;font-size:24px;white-space:nowrap}
+.credit.soon .balance{color:var(--accent)}
+.credit.used,.credit.expired{opacity:.7}
+.warn{color:var(--accent);font-weight:700}
+.summary{margin:0 0 14px;color:var(--muted)}
+.summary b{color:var(--ink);font-family:'Secular One',sans-serif;font-weight:400;font-size:20px}
+.hint{display:inline-block;margin-top:8px;font-size:14px;font-weight:700;text-decoration:none;background:var(--gold-soft);color:var(--gold);padding:2px 10px;border-radius:6px}
+input[type="date"]{direction:ltr;text-align:right}
 
 /* empty states */
 .empty{padding:28px 22px;text-align:center;color:var(--muted)}
@@ -145,6 +157,8 @@ dialog::backdrop{background:rgb(8 16 18 / .5);overflow:hidden;overscroll-behavio
   .tag{padding:22px 20px 22px 84px;clip-path:polygon(52px 0,100% 0,100% 100%,52px 100%,0 50%)}
   .tag::before{left:28px;width:16px;height:16px;margin-top:-8px}
   #sync{margin-inline-start:0;width:100%;padding-bottom:10px}
+  .brand-text{display:none}
+  .top .wrap{gap:12px}
 }
 @media (prefers-reduced-motion:reduce){#toast{transition:none}}
 </style>
@@ -152,10 +166,11 @@ dialog::backdrop{background:rgb(8 16 18 / .5);overflow:hidden;overscroll-behavio
 <body>
 <header class="top">
   <div class="wrap">
-    <a class="brand" href="#/">חוגגים</a>
+    <a class="brand" href="#/"><svg aria-hidden="true" class="logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#F4F7F3"/><circle cx="112" cy="128" r="11" fill="#E8B93A"/><rect x="388" y="100" width="22" height="22" rx="4" fill="#4E9C95" transform="rotate(24 399 111)"/><circle cx="414" cy="322" r="9" fill="#F28AA0"/><rect x="88" y="318" width="20" height="20" rx="4" fill="#E8B93A" transform="rotate(-18 98 328)"/><path d="M256 378 C 234 400 278 414 256 438 C 238 458 266 470 258 490" fill="none" stroke="#5B6B6F" stroke-width="7" stroke-linecap="round"/><path d="M256 66 C 334 66 386 128 386 206 C 386 288 324 350 256 360 C 188 350 126 288 126 206 C 126 128 178 66 256 66 Z" fill="#D2384F"/><path d="M246 358 L266 358 L272 382 L240 382 Z" fill="#A5243A"/><ellipse cx="196" cy="140" rx="30" ry="50" fill="#FFFFFF" opacity=".35" transform="rotate(28 196 140)"/><ellipse cx="190" cy="250" rx="19" ry="11" fill="#FF9CAD" opacity=".75"/><ellipse cx="322" cy="250" rx="19" ry="11" fill="#FF9CAD" opacity=".75"/><circle cx="222" cy="220" r="12" fill="#3A1219"/><circle cx="290" cy="220" r="12" fill="#3A1219"/><circle cx="226" cy="216" r="4" fill="#FFFFFF"/><circle cx="294" cy="216" r="4" fill="#FFFFFF"/><path d="M234 254 Q256 276 278 254" fill="none" stroke="#3A1219" stroke-width="8" stroke-linecap="round"/></svg><span class="brand-text">חוגגים</span></a>
     <nav aria-label="ניווט ראשי">
       <a href="#/" data-nav="">לוח</a>
       <a href="#/people" data-nav="people">אנשים</a>
+      <a href="#/credits" data-nav="credits">זיכויים</a>
       <a href="#/settings" data-nav="settings">הגדרות</a>
     </nav>
     <div id="sync" aria-live="polite"></div>
@@ -175,6 +190,7 @@ const MONTHS = ['ינואר','פברואר','מרץ','אפריל','מאי','יו
 const EVENT_TYPES = {birthday:'יום הולדת', anniversary:'יום נישואין', holiday:'חג', other:'אחר'};
 const PRIORITY = {1:'עדיפות גבוהה', 2:'עדיפות בינונית', 3:'עדיפות נמוכה'};
 const STATUS = {idea:'רעיון', bought:'נקנה', given:'ניתן'};
+const CREDIT_KINDS = {credit:'זיכוי', giftcard:'כרטיס מתנה', voucher:'שובר'};
 const PROFILE_FIELDS = [
   ['shirt','מידת חולצה'],['pants','מידת מכנסיים'],['shoes','מידת נעליים'],['ring','מידת טבעת'],
   ['colors','צבעים אהובים',true],['hobbies','תחביבים',true],['likes','אוהב/ת',true],['dislikes','לא אוהב/ת',true],
@@ -182,7 +198,7 @@ const PROFILE_FIELDS = [
 ];
 
 /* ---------- נתונים ---------- */
-const emptyData = () => ({version:1, updatedAt:0, people:[], events:[], gifts:[]});
+const emptyData = () => ({version:2, updatedAt:0, people:[], events:[], gifts:[], credits:[]});
 const normalize = d => Object.assign(emptyData(), d);
 function loadLocal(){
   try{ const d = JSON.parse(localStorage.getItem(LS_DATA)); if(d && Array.isArray(d.people)) return normalize(d); }catch(e){}
@@ -228,6 +244,31 @@ function evYears(ev){
 const upcoming = list => list.map(e => ({e, days:daysUntil(e)})).sort((a, b) => a.days - b.days);
 const ideasOf = pid => data.gifts.filter(g => g.personId === pid && g.status === 'idea');
 const ideasText = n => n === 1 ? 'רעיון אחד' : `${n} רעיונות`;
+/* זיכויים */
+const pad = n => String(n).padStart(2, '0');
+function todayIso(){ const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; }
+function daysToIso(iso){ const [y, m, d] = iso.split('-').map(Number); return Math.round((new Date(y, m - 1, d) - today0()) / 86400000); }
+function fmtIso(iso){ const [y, m, d] = iso.split('-').map(Number); return `${d} ב${MONTHS[m - 1]} ${y}`; }
+function creditState(c){
+  if(!(+c.balance > 0)) return 'used';
+  if(c.expiry){ const n = daysToIso(c.expiry); if(n < 0) return 'expired'; if(n <= 30) return 'soon'; }
+  return 'active';
+}
+const isActive = c => ['active','soon'].includes(creditState(c));
+function expiryText(c){
+  if(!c.expiry) return 'בלי תאריך תפוגה';
+  const n = daysToIso(c.expiry);
+  if(n < 0) return `פג ב־${fmtIso(c.expiry)}`;
+  if(n === 0) return 'פג היום';
+  if(n === 1) return 'פג מחר';
+  return n <= 60 ? `פג בעוד ${n} ימים` : `בתוקף עד ${fmtIso(c.expiry)}`;
+}
+const byExpiry = (a, b) => (a.expiry || '9999') < (b.expiry || '9999') ? -1 : (a.expiry || '9999') > (b.expiry || '9999') ? 1 : 0;
+function creditsForStore(store){
+  const s = (store || '').trim().toLowerCase();
+  if(!s) return [];
+  return data.credits.filter(isActive).filter(c => { const t = (c.store || '').trim().toLowerCase(); return t && (t.includes(s) || s.includes(t)); });
+}
 const personName = id => byId(data.people, id)?.name || '';
 
 /* ---------- תצוגות ---------- */
@@ -264,6 +305,12 @@ function viewDashboard(){
         <div class="meta"><span>${esc(evName(e))}</span><span>${esc(fmtDate(e))}</span>${evYears(e) ? `<span>${evYears(e)}</span>` : ''}</div></a>
         <span class="days">${daysText(days)}</span></li>`).join('')}
     </ul></div></section>`;
+  }
+
+  const expiring = data.credits.filter(c => isActive(c) && c.expiry && daysToIso(c.expiry) <= 60).sort(byExpiry);
+  if(expiring.length){
+    html += `<section><div class="sec-head"><h2>זיכויים שעומדים לפוג</h2><a class="btn small ghost" href="#/credits">כל הזיכויים</a></div>
+      <div class="panel"><ul class="list">${expiring.map(c => creditRow(c)).join('')}</ul></div></section>`;
   }
 
   const bought = data.gifts.filter(g => g.status === 'bought');
@@ -358,6 +405,42 @@ function viewPerson(id){
     ${body}`;
 }
 
+function viewCredits(){
+  const act = data.credits.filter(isActive).sort(byExpiry);
+  const old = data.credits.filter(c => !isActive(c)).sort((a, b) => b.createdAt - a.createdAt);
+  const total = act.reduce((sum, c) => sum + +c.balance, 0);
+  return `<div class="sec-head"><h1>זיכויים וכרטיסי מתנה</h1><button class="btn primary" data-act="addCredit">זיכוי חדש</button></div>
+    ${act.length ? `<p class="summary">יתרה פעילה של <b>${money(total)}</b> ב${act.length === 1 ? 'זיכוי אחד' : `־${act.length} זיכויים`}</p>
+      <div class="panel"><ul class="list">${act.map(c => creditRow(c)).join('')}</ul></div>`
+    : `<div class="panel empty"><p>אין זיכויים פעילים. כשמקבלים זיכוי או כרטיס מתנה, רושמים אותו כאן עם תאריך התפוגה.</p>
+      <button class="btn primary" data-act="addCredit">זיכוי חדש</button></div>`}
+    ${old.length ? `<section><details><summary>זיכויים שנוצלו או פגו (${old.length})</summary>
+      <div class="panel" style="margin-top:12px"><ul class="list">${old.map(c => creditRow(c)).join('')}</ul></div></details></section>` : ''}`;
+}
+
+function creditRow(c){
+  const st = creditState(c);
+  const uses = c.uses || [];
+  const partial = c.amount !== '' && +c.amount !== +c.balance;
+  return `<li class="credit ${st}">
+    <div class="row"><div>
+      <div class="title">${esc(c.store)}<span class="chip p3">${CREDIT_KINDS[c.kind] || 'זיכוי'}</span></div>
+      <div class="meta">
+        ${st === 'used' ? '<span>נוצל במלואו</span>' : partial ? `<span>נוצלו ${money(+c.amount - +c.balance)} מתוך ${money(c.amount)}</span>` : ''}
+        ${st !== 'used' ? `<span class="${st === 'soon' || st === 'expired' ? 'warn' : ''}">${expiryText(c)}</span>` : ''}
+      </div></div>
+      ${st === 'active' || st === 'soon' ? `<span class="balance">${money(c.balance)}</span>` : ''}
+    </div>
+    ${c.code ? `<div class="meta"><span>קוד: <code>${esc(c.code)}</code></span></div>` : ''}
+    ${c.notes ? `<p class="note">${esc(c.notes)}</p>` : ''}
+    ${uses.length ? `<p class="note">שימושים: ${uses.map(u => `${money(u.amount)} ב־${fmtIso(u.date)}${u.note ? ` (${esc(u.note)})` : ''}`).join('; ')}</p>` : ''}
+    <div class="actions">
+      ${isActive(c) ? `<button class="btn small" data-act="useCredit" data-id="${c.id}">שימוש בזיכוי</button>` : ''}
+      <button class="btn small ghost" data-act="editCredit" data-id="${c.id}">עריכה</button>
+      <button class="btn small ghost danger" data-act="delCredit" data-id="${c.id}">מחיקה</button>
+    </div></li>`;
+}
+
 function giftRow(g, showPerson){
   const meta = [showPerson ? `<a href="#/p/${g.personId}">${esc(personName(g.personId))}</a>` : '',
     g.price !== '' && g.price != null ? esc(money(g.price)) : '', esc(g.store || '')].filter(Boolean);
@@ -366,6 +449,7 @@ function giftRow(g, showPerson){
     <div class="title">${esc(g.title)}${g.status === 'idea' ? `<span class="chip p${g.priority}">${PRIORITY[g.priority]}</span>` : ''}</div>
     ${meta.length ? `<div class="meta">${meta.map(m => `<span>${m}</span>`).join('')}</div>` : ''}
     ${g.notes ? `<p class="note">${esc(g.notes)}</p>` : ''}
+    ${creditHint(g)}
     <div class="actions">
       ${g.status !== 'given' ? `<a class="btn small" href="${googleUrl(g.title)}" target="_blank" rel="noopener">מחירים בגוגל</a>` : ''}
       ${link ? `<a class="btn small ghost" href="${esc(link)}" target="_blank" rel="noopener">קישור</a>` : ''}
@@ -374,6 +458,14 @@ function giftRow(g, showPerson){
       <button class="btn small ghost" data-act="editGift" data-id="${g.id}">עריכה</button>
       <button class="btn small ghost danger" data-act="delGift" data-id="${g.id}">מחיקה</button>
     </div></li>`;
+}
+
+function creditHint(g){
+  if(g.status === 'given') return '';
+  const m = creditsForStore(g.store);
+  if(!m.length) return '';
+  const sum = m.reduce((s, c) => s + +c.balance, 0);
+  return `<a class="hint" href="#/credits">יש לך ${money(sum)} ב${m.length === 1 ? 'זיכוי' : 'זיכויים'} ב־${esc(m[0].store)}</a>`;
 }
 
 function viewSettings(){
@@ -458,6 +550,15 @@ const giftFields = [
   {name:'givenYear', label:'שנה שבה ניתנה', type:'number', hint:'למתנות שכבר נתת'},
   {name:'notes', label:'הערות', type:'textarea', full:true}
 ];
+const creditFields = [
+  {name:'store', label:'חנות', required:true, full:true, placeholder:'למשל: סטימצקי'},
+  {name:'kind', label:'סוג', type:'select', options:Object.entries(CREDIT_KINDS)},
+  {name:'amount', label:'סכום', type:'number', required:true},
+  {name:'expiry', label:'תאריך תפוגה', type:'date', hint:'אם אין תפוגה, משאירים ריק'},
+  {name:'balance', label:'יתרה נוכחית', type:'number', hint:'אם כבר נוצל חלק. ריק = כל הסכום'},
+  {name:'code', label:'קוד או מספר כרטיס', full:true},
+  {name:'notes', label:'הערות', type:'textarea', full:true}
+];
 const num = v => v === '' || v == null ? '' : Number(v);
 
 /* ---------- פעולות ---------- */
@@ -530,6 +631,36 @@ const ACTIONS = {
     const g = byId(data.gifts, id);
     g.status = 'given'; g.givenYear = g.givenYear || new Date().getFullYear(); commit(); toast('נוסף להיסטוריה');
   },
+  addCredit(){
+    openForm('זיכוי חדש', creditFields, {kind:'credit'}, v => {
+      const amount = num(v.amount);
+      data.credits.push(Object.assign({id:uid(), createdAt:Date.now(), uses:[]}, creditFromForm(v, amount)));
+      commit(); toast('הזיכוי נשמר');
+    });
+  },
+  editCredit(id){
+    const c = byId(data.credits, id);
+    openForm('עריכת זיכוי', creditFields, c, v => { Object.assign(c, creditFromForm(v, num(v.amount))); commit(); });
+  },
+  delCredit(id){
+    const c = byId(data.credits, id);
+    if(!confirm(`למחוק את הזיכוי של ${c.store}?`)) return;
+    data.credits = data.credits.filter(x => x.id !== id); commit();
+  },
+  useCredit(id){
+    const c = byId(data.credits, id);
+    openForm(`שימוש בזיכוי של ${c.store}`, [
+      {name:'amount', label:'סכום שנוצל', type:'number', required:true, hint:`היתרה כרגע: ${money(c.balance)}`},
+      {name:'note', label:'על מה', placeholder:'למשל: צעיף לאמא'}
+    ], {amount:c.balance}, v => {
+      const amt = Math.min(+v.amount || 0, +c.balance);
+      if(amt <= 0) return;
+      c.balance = Math.round((+c.balance - amt) * 100) / 100;
+      (c.uses ||= []).push({date:todayIso(), amount:amt, note:v.note.trim()});
+      commit();
+      toast(c.balance > 0 ? `נשארה יתרה של ${money(c.balance)}` : 'הזיכוי נוצל במלואו');
+    });
+  },
   tab(name){ ui.tab = name; render(); },
   async connect(){
     try{ Sync.set('saving'); await Drive.connect(); toast('מחובר לדרייב. הנתונים מסונכרנים.'); render(); }
@@ -545,6 +676,11 @@ const ACTIONS = {
   importJson(){ document.getElementById('importFile').click(); },
   goSettings(){ location.hash = '#/settings'; }
 };
+
+function creditFromForm(v, amount){
+  return {store:v.store.trim(), kind:v.kind, amount, expiry:v.expiry || '',
+    balance: num(v.balance) === '' ? amount : num(v.balance), code:v.code.trim(), notes:v.notes.trim()};
+}
 
 function giftFromForm(g, v){
   return Object.assign(g, {
@@ -697,6 +833,7 @@ function render(){
   if(route === 'people') main.innerHTML = viewPeople();
   else if(route === 'p' && byId(data.people, id)) main.innerHTML = viewPerson(id);
   else if(route === 'settings') main.innerHTML = viewSettings();
+  else if(route === 'credits') main.innerHTML = viewCredits();
   else main.innerHTML = viewDashboard();
   renderSync();
 }
