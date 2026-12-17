@@ -1,0 +1,707 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>חוגגים</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎁</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&family=Secular+One&display=swap" rel="stylesheet">
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<style>
+:root{
+  --bg:#EEF2EF; --surface:#FFFFFF; --ink:#1E2B2F; --muted:#5B6B6F; --line:#D3DCD8;
+  --soft:#E2E9E5; --accent:#B3263C; --accent-ink:#FFFFFF; --gold:#8A6710; --gold-soft:#F5E6B3;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#121819; --surface:#1B2325; --ink:#E6ECEA; --muted:#9AABAE; --line:#2D393C;
+    --soft:#243033; --accent:#EE6078; --accent-ink:#1A0D10; --gold:#EBC452; --gold-soft:#3A3116;
+    color-scheme:dark;
+  }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 'Assistant',system-ui,sans-serif}
+h1,h2,h3{font-family:'Secular One','Assistant',sans-serif;font-weight:400;line-height:1.2;margin:0}
+h1{font-size:clamp(28px,6vw,36px)}
+h2{font-size:22px}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.wrap{max-width:780px;margin:0 auto;padding:0 20px}
+.muted{color:var(--muted)}
+
+/* header */
+.top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;gap:20px;min-height:60px;flex-wrap:wrap}
+.brand{font-family:'Secular One',sans-serif;font-size:24px;text-decoration:none}
+nav{display:flex;gap:4px}
+nav a{text-decoration:none;padding:6px 12px;border-radius:8px;color:var(--muted);font-weight:600}
+nav a[aria-current="page"]{color:var(--ink);background:var(--soft)}
+#sync{margin-inline-start:auto;font-size:14px}
+
+main{padding:28px 0 80px}
+section{margin-top:36px}
+.sec-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+
+/* buttons */
+.btn{font:inherit;font-weight:600;font-size:15px;border:1px solid var(--line);background:var(--surface);color:var(--ink);
+  padding:8px 16px;border-radius:8px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.btn:hover{border-color:var(--muted)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.ghost{background:transparent}
+.btn.small{padding:4px 10px;font-size:14px}
+.btn.danger{color:var(--accent)}
+.linkbtn{font:inherit;background:none;border:0;padding:0;color:var(--accent);font-weight:600;cursor:pointer;text-decoration:underline}
+
+/* the gift tag: next occasion */
+.tag{position:relative;display:grid;grid-template-columns:1fr auto;gap:4px 28px;align-items:end;
+  background:var(--accent);color:var(--accent-ink);padding:28px 32px 28px 104px;
+  clip-path:polygon(64px 0,100% 0,100% 100%,64px 100%,0 50%);border-radius:14px 0 0 14px;text-decoration:none}
+.tag::before{content:"";position:absolute;left:38px;top:50%;width:20px;height:20px;margin-top:-10px;border-radius:50%;background:var(--bg)}
+.tag .who{font-family:'Secular One',sans-serif;font-size:clamp(26px,6vw,34px);line-height:1.15}
+.tag .what{font-size:18px;opacity:.92}
+.tag .extra{font-size:15px;opacity:.85;margin-top:8px}
+.tag .count{grid-row:1/4;grid-column:2;text-align:center;font-family:'Secular One',sans-serif}
+.tag .count b{display:block;font-weight:400;font-size:clamp(56px,15vw,92px);line-height:.95}
+.tag .count span{font-size:16px}
+.tag:hover{filter:brightness(1.05)}
+
+/* lists */
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.list{list-style:none;margin:0;padding:0}
+.list>li{padding:14px 18px;border-top:1px solid var(--line)}
+.list>li:first-child{border-top:0}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.row a.main{text-decoration:none;flex:1;min-width:0}
+.title{font-weight:700}
+.meta{display:flex;flex-wrap:wrap;gap:4px 14px;color:var(--muted);font-size:15px}
+.days{font-weight:700;color:var(--accent);white-space:nowrap}
+.note{margin:6px 0 0;font-size:15px;color:var(--muted);white-space:pre-wrap}
+.actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chip{display:inline-block;font-size:13px;font-weight:700;padding:1px 10px;border-radius:999px;vertical-align:2px;margin-inline-start:6px}
+.p1{background:var(--gold-soft);color:var(--gold)}
+.p2{background:var(--soft);color:var(--muted)}
+.p3{border:1px solid var(--line);color:var(--muted)}
+.year{font-family:'Secular One',sans-serif;font-size:18px;color:var(--muted);margin:18px 0 8px}
+
+/* empty states */
+.empty{padding:28px 22px;text-align:center;color:var(--muted)}
+.empty p{margin:0 0 14px}
+.hello{padding:48px 0}
+.hello h1{margin-bottom:12px}
+.hello p{max-width:52ch;color:var(--muted);margin:0 0 20px}
+
+/* person */
+.back{display:inline-block;color:var(--muted);text-decoration:none;font-weight:600;margin-bottom:12px}
+.back::before{content:"› "}
+.person-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
+.tabs{display:flex;gap:4px;margin-top:24px;border-bottom:1px solid var(--line)}
+.tabs button{font:inherit;font-weight:600;background:none;border:0;border-bottom:3px solid transparent;padding:8px 14px;color:var(--muted);cursor:pointer;margin-bottom:-1px}
+.tabs button[aria-pressed="true"]{color:var(--ink);border-color:var(--accent)}
+.profile{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:0;margin:0}
+.profile div{padding:14px 18px;border-top:1px solid var(--line)}
+.profile dt{font-size:14px;color:var(--muted)}
+.profile dd{margin:0;white-space:pre-wrap}
+
+/* settings */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:20px 22px}
+.card p{margin:0 0 12px}
+.card ol{padding-inline-start:20px;margin:8px 0 0}
+.card li{margin-bottom:6px}
+code{background:var(--soft);padding:1px 6px;border-radius:4px;font-size:14px;direction:ltr;unicode-bidi:embed}
+.inline-form{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.inline-form input{flex:1;min-width:220px;direction:ltr}
+details summary{cursor:pointer;font-weight:600;color:var(--accent)}
+
+/* forms */
+input,select,textarea{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 12px;width:100%}
+textarea{resize:vertical}
+dialog{border:0;border-radius:16px;padding:0;width:min(560px,calc(100% - 24px));background:var(--surface);color:var(--ink)}
+dialog:modal{overscroll-behavior:contain;max-height:calc(100dvh - 24px)}
+dialog::backdrop{background:rgb(8 16 18 / .5);overflow:hidden;overscroll-behavior:contain}
+.form{padding:24px}
+.form h2{margin-bottom:18px}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.field{display:flex;flex-direction:column;gap:4px;min-width:0}
+.field.full{grid-column:1/-1}
+.field label,.date3 legend,.date3 span{font-size:14px;font-weight:600;color:var(--muted)}
+.field small{color:var(--muted);font-size:13px}
+.date3{border:0;padding:0;margin:0;display:grid;grid-template-columns:1fr 1.4fr 1.2fr;gap:10px}
+.date3 legend{padding:0;margin-bottom:4px}
+.date3 label{display:flex;flex-direction:column;gap:4px}
+.form-actions{display:flex;gap:8px;margin-top:22px}
+
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);
+  padding:10px 18px;border-radius:10px;font-weight:600;max-width:calc(100% - 40px);opacity:0;pointer-events:none;transition:opacity .2s}
+#toast.show{opacity:1}
+
+@media (max-width:560px){
+  .wrap{padding:0 16px}
+  .fields{grid-template-columns:1fr}
+  .tag{padding:22px 20px 22px 84px;clip-path:polygon(52px 0,100% 0,100% 100%,52px 100%,0 50%)}
+  .tag::before{left:28px;width:16px;height:16px;margin-top:-8px}
+  #sync{margin-inline-start:0;width:100%;padding-bottom:10px}
+}
+@media (prefers-reduced-motion:reduce){#toast{transition:none}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#/">חוגגים</a>
+    <nav aria-label="ניווט ראשי">
+      <a href="#/" data-nav="">לוח</a>
+      <a href="#/people" data-nav="people">אנשים</a>
+      <a href="#/settings" data-nav="settings">הגדרות</a>
+    </nav>
+    <div id="sync" aria-live="polite"></div>
+  </div>
+</header>
+<main class="wrap" id="main"></main>
+<dialog id="dlg" aria-labelledby="dlg-title"></dialog>
+<input type="file" id="importFile" accept="application/json,.json" hidden>
+<div id="toast" role="status"></div>
+
+<script>
+/* ---------- קבועים ---------- */
+const LS_DATA = 'mt-data', LS_CID = 'mt-client-id', LS_FILE = 'mt-file-id', LS_CONN = 'mt-connected';
+const FILE_NAME = 'birthdays-data.json';
+const SCOPE = 'https://www.googleapis.com/auth/drive.file';
+const MONTHS = ['ינואר','פברואר','מרץ','אפריל','מאי','יוני','יולי','אוגוסט','ספטמבר','אוקטובר','נובמבר','דצמבר'];
+const EVENT_TYPES = {birthday:'יום הולדת', anniversary:'יום נישואין', holiday:'חג', other:'אחר'};
+const PRIORITY = {1:'עדיפות גבוהה', 2:'עדיפות בינונית', 3:'עדיפות נמוכה'};
+const STATUS = {idea:'רעיון', bought:'נקנה', given:'ניתן'};
+const PROFILE_FIELDS = [
+  ['shirt','מידת חולצה'],['pants','מידת מכנסיים'],['shoes','מידת נעליים'],['ring','מידת טבעת'],
+  ['colors','צבעים אהובים',true],['hobbies','תחביבים',true],['likes','אוהב/ת',true],['dislikes','לא אוהב/ת',true],
+  ['allergies','אלרגיות ורגישויות',true],['has','דברים שכבר יש לו/ה',true],['notes','הערות',true]
+];
+
+/* ---------- נתונים ---------- */
+const emptyData = () => ({version:1, updatedAt:0, people:[], events:[], gifts:[]});
+const normalize = d => Object.assign(emptyData(), d);
+function loadLocal(){
+  try{ const d = JSON.parse(localStorage.getItem(LS_DATA)); if(d && Array.isArray(d.people)) return normalize(d); }catch(e){}
+  return emptyData();
+}
+function saveLocal(){ try{ localStorage.setItem(LS_DATA, JSON.stringify(data)); }catch(e){} }
+let data = loadLocal();
+const ui = {tab:'gifts', pid:null, nextTab:null};
+
+function commit(){ data.updatedAt = Date.now(); saveLocal(); render(); Sync.schedule(); }
+
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const byId = (arr, id) => arr.find(x => x.id === id);
+const range = (a, b) => Array.from({length:b-a+1}, (_, i) => a + i);
+const opt = (v, cur, label) => `<option value="${esc(v)}"${String(v) === String(cur) ? ' selected' : ''}>${esc(label ?? v)}</option>`;
+const money = n => (n === '' || n == null) ? '' : '₪' + Number(n).toLocaleString('he-IL');
+const safeUrl = u => /^https?:\/\//i.test(u || '') ? u : '';
+const googleUrl = q => 'https://www.google.com/search?tbm=shop&q=' + encodeURIComponent(q);
+
+/* ---------- תאריכים ---------- */
+function today0(){ const d = new Date(); d.setHours(0,0,0,0); return d; }
+function nextDate(ev){
+  const t = today0();
+  let d = new Date(t.getFullYear(), ev.month - 1, ev.day);
+  if(d < t) d = new Date(t.getFullYear() + 1, ev.month - 1, ev.day);
+  return d;
+}
+const daysUntil = ev => Math.round((nextDate(ev) - today0()) / 86400000);
+const daysText = n => n === 0 ? 'היום' : n === 1 ? 'מחר' : `בעוד ${n} ימים`;
+const fmtDate = ev => `${ev.day} ב${MONTHS[ev.month - 1]}`;
+function evName(ev){
+  return (ev.type === 'holiday' || ev.type === 'other') ? (ev.title || EVENT_TYPES[ev.type]) : EVENT_TYPES[ev.type];
+}
+function evYears(ev){
+  if(!ev.year) return '';
+  const n = nextDate(ev).getFullYear() - ev.year;
+  if(n <= 0) return '';
+  if(ev.type === 'birthday') return `גיל ${n}`;
+  if(ev.type === 'anniversary') return `${n} שנים`;
+  return '';
+}
+const upcoming = list => list.map(e => ({e, days:daysUntil(e)})).sort((a, b) => a.days - b.days);
+const ideasOf = pid => data.gifts.filter(g => g.personId === pid && g.status === 'idea');
+const ideasText = n => n === 1 ? 'רעיון אחד' : `${n} רעיונות`;
+const personName = id => byId(data.people, id)?.name || '';
+
+/* ---------- תצוגות ---------- */
+function viewDashboard(){
+  if(!data.people.length){
+    return `<div class="hello">
+      <h1>כל הימים החשובים, ומה לקנות לכל אחד</h1>
+      <p>מוסיפים את האנשים שחשובים לך, את התאריכים שלהם ואת רעיונות המתנות. הלוח הזה יראה מה מתקרב ומה עוד צריך לקנות.</p>
+      <button class="btn primary" data-act="addPerson">הוספת אדם ראשון</button>
+    </div>`;
+  }
+  const up = upcoming(data.events);
+  let html = '';
+  if(up.length){
+    const {e, days} = up[0];
+    const ideas = ideasOf(e.personId).length;
+    const extra = [fmtDate(e), evYears(e), ideas ? `${ideasText(ideas)} למתנה` : 'עוד אין רעיונות למתנה'].filter(Boolean).join(', ');
+    html += `<a class="tag" href="#/p/${e.personId}">
+      <span class="who">${esc(personName(e.personId))}</span>
+      <span class="what">${esc(evName(e))}</span>
+      <span class="extra">${esc(extra)}</span>
+      <span class="count">${days === 0 ? '<b>היום</b>' : `<b>${days}</b><span>${days === 1 ? 'יום' : 'ימים'}</span>`}</span>
+    </a>`;
+  } else {
+    html += `<div class="panel empty"><p>עוד לא נוספו תאריכים. מוסיפים יום הולדת או אירוע בדף של כל אדם.</p>
+      <a class="btn primary" href="#/people">לרשימת האנשים</a></div>`;
+  }
+
+  const soon = up.slice(1).filter(x => x.days <= 60);
+  if(soon.length){
+    html += `<section><div class="sec-head"><h2>בחודשיים הקרובים</h2></div><div class="panel"><ul class="list">
+      ${soon.map(({e, days}) => `<li class="row"><a class="main" href="#/p/${e.personId}">
+        <div class="title">${esc(personName(e.personId))}</div>
+        <div class="meta"><span>${esc(evName(e))}</span><span>${esc(fmtDate(e))}</span>${evYears(e) ? `<span>${evYears(e)}</span>` : ''}</div></a>
+        <span class="days">${daysText(days)}</span></li>`).join('')}
+    </ul></div></section>`;
+  }
+
+  const bought = data.gifts.filter(g => g.status === 'bought');
+  if(bought.length){
+    html += `<section><div class="sec-head"><h2>נקנו ועוד לא ניתנו</h2></div>
+      <div class="panel"><ul class="list">${bought.map(g => giftRow(g, true)).join('')}</ul></div></section>`;
+  }
+
+  const top = data.gifts.filter(g => g.status === 'idea' && +g.priority === 1).sort((a, b) => b.createdAt - a.createdAt).slice(0, 8);
+  if(top.length){
+    html += `<section><div class="sec-head"><h2>רעיונות בעדיפות גבוהה</h2></div>
+      <div class="panel"><ul class="list">${top.map(g => giftRow(g, true)).join('')}</ul></div></section>`;
+  }
+  return html;
+}
+
+function viewPeople(){
+  const rows = data.people.map(p => {
+    const next = upcoming(data.events.filter(e => e.personId === p.id))[0];
+    return {p, next, sort: next ? next.days : 9999};
+  }).sort((a, b) => a.sort - b.sort);
+  return `<div class="sec-head"><h1>אנשים</h1><button class="btn primary" data-act="addPerson">הוספת אדם</button></div>
+    ${rows.length ? `<div class="panel"><ul class="list">${rows.map(({p, next}) => {
+      const ideas = ideasOf(p.id).length;
+      return `<li class="row"><a class="main" href="#/p/${p.id}">
+        <div class="title">${esc(p.name)}</div>
+        <div class="meta">${p.relation ? `<span>${esc(p.relation)}</span>` : ''}
+          ${next ? `<span>${esc(evName(next.e))} ${daysText(next.days)}</span>` : '<span>בלי תאריכים</span>'}
+          <span>${ideas ? ideasText(ideas) : 'אין רעיונות'}</span></div></a></li>`;
+    }).join('')}</ul></div>`
+    : `<div class="panel empty"><p>הרשימה ריקה. מתחילים מהאנשים הקרובים ביותר.</p><button class="btn primary" data-act="addPerson">הוספת אדם</button></div>`}`;
+}
+
+function viewPerson(id){
+  const p = byId(data.people, id);
+  if(ui.pid !== id){ ui.pid = id; ui.tab = ui.nextTab || 'gifts'; ui.nextTab = null; }
+  const evs = upcoming(data.events.filter(e => e.personId === id));
+  const next = evs[0];
+  const tabs = [['gifts','מתנות'],['events','תאריכים'],['profile','פרופיל']];
+  let body = '';
+
+  if(ui.tab === 'gifts'){
+    const gifts = data.gifts.filter(g => g.personId === id);
+    const ideas = gifts.filter(g => g.status === 'idea').sort((a, b) => (a.priority - b.priority) || (b.createdAt - a.createdAt));
+    const bought = gifts.filter(g => g.status === 'bought');
+    const given = gifts.filter(g => g.status === 'given');
+    body += `<section><div class="sec-head"><h2>רעיונות</h2><button class="btn small primary" data-act="addGift" data-id="${id}">רעיון חדש</button></div>
+      ${ideas.length ? `<div class="panel"><ul class="list">${ideas.map(g => giftRow(g)).join('')}</ul></div>`
+        : `<div class="panel empty"><p>עוד אין רעיונות. כשמשהו עולה בשיחה, כדאי לרשום אותו כאן מיד.</p></div>`}</section>`;
+    if(bought.length){
+      body += `<section><div class="sec-head"><h2>נקנו ועוד לא ניתנו</h2></div>
+        <div class="panel"><ul class="list">${bought.map(g => giftRow(g)).join('')}</ul></div></section>`;
+    }
+    body += `<section><div class="sec-head"><h2>מתנות שכבר נתתי</h2><button class="btn small" data-act="addGift" data-id="${id}" data-status="given">הוספה להיסטוריה</button></div>`;
+    if(given.length){
+      const years = {};
+      given.forEach(g => (years[g.givenYear || 'בלי שנה'] ??= []).push(g));
+      body += Object.keys(years).sort((a, b) => (+b || 0) - (+a || 0)).map(y =>
+        `<div class="year">${esc(y)}</div><div class="panel"><ul class="list">${years[y].map(g => giftRow(g)).join('')}</ul></div>`).join('');
+    } else {
+      body += `<div class="panel empty"><p>כדאי לרשום גם מתנות מהשנים הקודמות, כדי לא לחזור על אותה מתנה.</p></div>`;
+    }
+    body += `</section>`;
+  }
+
+  if(ui.tab === 'events'){
+    body += `<section><div class="sec-head"><h2>תאריכים ואירועים</h2><button class="btn small primary" data-act="addEvent" data-id="${id}">תאריך חדש</button></div>
+      ${evs.length ? `<div class="panel"><ul class="list">${evs.map(({e, days}) => `<li>
+        <div class="row"><div><div class="title">${esc(evName(e))}</div>
+          <div class="meta"><span>${esc(fmtDate(e))}${e.year ? ' ' + e.year : ''}</span>${evYears(e) ? `<span>${evYears(e)}</span>` : ''}</div></div>
+          <span class="days">${daysText(days)}</span></div>
+        ${e.notes ? `<p class="note">${esc(e.notes)}</p>` : ''}
+        <div class="actions"><button class="btn small ghost" data-act="editEvent" data-id="${e.id}">עריכה</button>
+          <button class="btn small ghost danger" data-act="delEvent" data-id="${e.id}">מחיקה</button></div></li>`).join('')}</ul></div>`
+        : `<div class="panel empty"><p>אין עדיין תאריכים. מתחילים מיום ההולדת.</p></div>`}</section>`;
+  }
+
+  if(ui.tab === 'profile'){
+    const pr = p.profile || {};
+    const filled = PROFILE_FIELDS.filter(([k]) => pr[k]);
+    body += `<section><div class="sec-head"><h2>פרופיל</h2><button class="btn small primary" data-act="editProfile" data-id="${id}">עריכת פרופיל</button></div>
+      ${filled.length ? `<div class="panel"><dl class="profile">${filled.map(([k, label]) => `<div><dt>${label}</dt><dd>${esc(pr[k])}</dd></div>`).join('')}</dl></div>`
+        : `<div class="panel empty"><p>מידות, צבעים, תחביבים ומה כבר יש. כל פרט כאן חוסך ניחוש בחנות.</p></div>`}</section>`;
+  }
+
+  return `<a class="back" href="#/people">כל האנשים</a>
+    <div class="person-head"><div><h1>${esc(p.name)}</h1>
+      <div class="meta">${p.relation ? `<span>${esc(p.relation)}</span>` : ''}${next ? `<span>${esc(evName(next.e))} ${daysText(next.days)}</span>` : ''}</div></div>
+      <div class="actions"><button class="btn small ghost" data-act="editPerson" data-id="${id}">עריכה</button>
+        <button class="btn small ghost danger" data-act="delPerson" data-id="${id}">מחיקה</button></div></div>
+    <div class="tabs">${tabs.map(([k, l]) => `<button data-act="tab" data-id="${k}" aria-pressed="${ui.tab === k}">${l}</button>`).join('')}</div>
+    ${body}`;
+}
+
+function giftRow(g, showPerson){
+  const meta = [showPerson ? `<a href="#/p/${g.personId}">${esc(personName(g.personId))}</a>` : '',
+    g.price !== '' && g.price != null ? esc(money(g.price)) : '', esc(g.store || '')].filter(Boolean);
+  const link = safeUrl(g.link);
+  return `<li>
+    <div class="title">${esc(g.title)}${g.status === 'idea' ? `<span class="chip p${g.priority}">${PRIORITY[g.priority]}</span>` : ''}</div>
+    ${meta.length ? `<div class="meta">${meta.map(m => `<span>${m}</span>`).join('')}</div>` : ''}
+    ${g.notes ? `<p class="note">${esc(g.notes)}</p>` : ''}
+    <div class="actions">
+      ${g.status !== 'given' ? `<a class="btn small" href="${googleUrl(g.title)}" target="_blank" rel="noopener">מחירים בגוגל</a>` : ''}
+      ${link ? `<a class="btn small ghost" href="${esc(link)}" target="_blank" rel="noopener">קישור</a>` : ''}
+      ${g.status === 'idea' ? `<button class="btn small ghost" data-act="markBought" data-id="${g.id}">קניתי</button>` : ''}
+      ${g.status === 'bought' ? `<button class="btn small ghost" data-act="markGiven" data-id="${g.id}">נתתי</button>` : ''}
+      <button class="btn small ghost" data-act="editGift" data-id="${g.id}">עריכה</button>
+      <button class="btn small ghost danger" data-act="delGift" data-id="${g.id}">מחיקה</button>
+    </div></li>`;
+}
+
+function viewSettings(){
+  const cid = localStorage.getItem(LS_CID) || '';
+  const connected = Drive.ready();
+  return `<h1>הגדרות</h1>
+  <section><div class="card">
+    <h2>Google Drive</h2>
+    <p class="muted">הנתונים נשמרים בקובץ <code>${FILE_NAME}</code> בדרייב שלך. לאפליקציה יש גישה רק לקובץ הזה, לא לשאר הקבצים.</p>
+    <p>${connected ? 'מחובר לדרייב.' : cid ? 'עוד לא מחובר בכניסה הזו.' : 'צריך להגדיר Client ID פעם אחת כדי להתחבר.'}</p>
+    <form class="inline-form" id="cidForm">
+      <input name="cid" value="${esc(cid)}" placeholder="xxxx.apps.googleusercontent.com" aria-label="Client ID" required>
+      <button class="btn">שמירת Client ID</button>
+    </form>
+    <div class="actions">
+      ${cid ? `<button class="btn primary" data-act="connect">${connected ? 'סנכרון עכשיו' : 'חיבור לדרייב'}</button>` : ''}
+      ${localStorage.getItem(LS_CONN) ? `<button class="btn ghost" data-act="disconnect">ניתוק</button>` : ''}
+    </div>
+    <details style="margin-top:16px"><summary>איך משיגים Client ID</summary>
+      <ol>
+        <li>נכנסים ל־<a href="https://console.cloud.google.com/" target="_blank" rel="noopener">Google Cloud Console</a> ויוצרים פרויקט חדש.</li>
+        <li>ב־APIs &amp; Services ואז Library מפעילים את <b>Google Drive API</b>.</li>
+        <li>ב־OAuth consent screen בוחרים External, ממלאים שם לאפליקציה, ומוסיפים את כתובת הג׳ימייל שלך ב־Test users.</li>
+        <li>ב־Credentials יוצרים OAuth client ID מסוג Web application. ב־Authorized JavaScript origins מוסיפים את כתובת האתר: <code>${esc(location.origin)}</code></li>
+        <li>מעתיקים את ה־Client ID ומדביקים אותו כאן למעלה.</li>
+      </ol>
+    </details>
+  </div></section>
+  <section><div class="card">
+    <h2>גיבוי</h2>
+    <p class="muted">הורדה של כל הנתונים כקובץ JSON, או טעינה של קובץ גיבוי במקום הנתונים הנוכחיים.</p>
+    <div class="actions"><button class="btn" data-act="exportJson">הורדת גיבוי</button><button class="btn ghost" data-act="importJson">טעינת גיבוי</button></div>
+  </div></section>`;
+}
+
+/* ---------- טפסים ---------- */
+const dlg = document.getElementById('dlg');
+function fieldHtml(f, v, first){
+  if(f.type === 'date3'){
+    return `<fieldset class="field full date3"><legend>${f.label}</legend>
+      <label><span>יום</span><select name="day" required>${range(1,31).map(d => opt(d, v.day)).join('')}</select></label>
+      <label><span>חודש</span><select name="month" required>${MONTHS.map((m, i) => opt(i + 1, v.month, m)).join('')}</select></label>
+      <label><span>שנה (לא חובה)</span><input name="year" type="number" inputmode="numeric" min="1900" max="2100" value="${esc(v.year ?? '')}"></label>
+    </fieldset>`;
+  }
+  const id = 'f_' + f.name, val = v[f.name] ?? '', af = first ? ' autofocus' : '';
+  let input;
+  if(f.type === 'select') input = `<select id="${id}" name="${f.name}"${af}>${f.options.map(([k, l]) => opt(k, val, l)).join('')}</select>`;
+  else if(f.type === 'textarea') input = `<textarea id="${id}" name="${f.name}" rows="3"${af}>${esc(val)}</textarea>`;
+  else input = `<input id="${id}" name="${f.name}" type="${f.type || 'text'}" value="${esc(val)}"${f.required ? ' required' : ''}${f.placeholder ? ` placeholder="${esc(f.placeholder)}"` : ''}${f.type === 'number' ? ' inputmode="decimal" min="0" step="any"' : ''}${af}>`;
+  return `<div class="field${f.full ? ' full' : ''}"><label for="${id}">${f.label}</label>${input}${f.hint ? `<small>${f.hint}</small>` : ''}</div>`;
+}
+function openForm(title, fields, values, onSave){
+  dlg.innerHTML = `<form method="dialog" class="form"><h2 id="dlg-title">${esc(title)}</h2>
+    <div class="fields">${fields.map((f, i) => fieldHtml(f, values || {}, i === 0)).join('')}</div>
+    <div class="form-actions"><button class="btn primary" value="save">שמירה</button>
+    <button class="btn ghost" value="cancel" formnovalidate>ביטול</button></div></form>`;
+  const form = dlg.querySelector('form');
+  form.addEventListener('submit', e => {
+    if(e.submitter && e.submitter.value === 'save') onSave(Object.fromEntries(new FormData(form)));
+  });
+  dlg.showModal();
+}
+
+const personFields = [
+  {name:'name', label:'שם', required:true, full:true},
+  {name:'relation', label:'קשר', placeholder:'אמא, דוד, חברה מהעבודה', full:true}
+];
+const eventFields = [
+  {name:'type', label:'סוג', type:'select', options:Object.entries(EVENT_TYPES)},
+  {name:'title', label:'שם האירוע', hint:'לחג או לאירוע אחר, למשל "ראש השנה"'},
+  {name:'date', label:'תאריך', type:'date3'},
+  {name:'notes', label:'הערות', type:'textarea', full:true}
+];
+const giftFields = [
+  {name:'title', label:'מה', required:true, full:true, placeholder:'למשל: סיר ברזל יצוק'},
+  {name:'status', label:'מצב', type:'select', options:Object.entries(STATUS)},
+  {name:'priority', label:'עדיפות', type:'select', options:Object.entries(PRIORITY)},
+  {name:'price', label:'מחיר משוער', type:'number'},
+  {name:'store', label:'חנות'},
+  {name:'link', label:'קישור', type:'url', full:true, placeholder:'https://'},
+  {name:'givenYear', label:'שנה שבה ניתנה', type:'number', hint:'למתנות שכבר נתת'},
+  {name:'notes', label:'הערות', type:'textarea', full:true}
+];
+const num = v => v === '' || v == null ? '' : Number(v);
+
+/* ---------- פעולות ---------- */
+const ACTIONS = {
+  addPerson(){
+    openForm('אדם חדש', personFields, {}, v => {
+      const p = {id:uid(), name:v.name.trim(), relation:v.relation.trim(), profile:{}};
+      data.people.push(p); ui.nextTab = 'events'; commit();
+      location.hash = '#/p/' + p.id;
+      setTimeout(() => ACTIONS.addEvent(p.id), 50);
+    });
+  },
+  editPerson(id){
+    const p = byId(data.people, id);
+    openForm('עריכת פרטים', personFields, p, v => { p.name = v.name.trim(); p.relation = v.relation.trim(); commit(); });
+  },
+  delPerson(id){
+    const p = byId(data.people, id);
+    if(!confirm(`למחוק את ${p.name}, כולל כל התאריכים והמתנות?`)) return;
+    data.people = data.people.filter(x => x.id !== id);
+    data.events = data.events.filter(x => x.personId !== id);
+    data.gifts = data.gifts.filter(x => x.personId !== id);
+    location.hash = '#/people'; commit();
+  },
+  editProfile(id){
+    const p = byId(data.people, id);
+    const fields = PROFILE_FIELDS.map(([name, label, full]) => ({name, label, full, type: (name === 'has' || name === 'notes') ? 'textarea' : 'text'}));
+    openForm(`הפרופיל של ${p.name}`, fields, p.profile || {}, v => {
+      p.profile = Object.fromEntries(Object.entries(v).map(([k, x]) => [k, x.trim()]).filter(([, x]) => x));
+      commit();
+    });
+  },
+  addEvent(pid){
+    const has = data.events.some(e => e.personId === pid && e.type === 'birthday');
+    openForm('תאריך חדש', eventFields, {type: has ? 'anniversary' : 'birthday', day:1, month:1}, v => {
+      data.events.push({id:uid(), personId:pid, type:v.type, title:v.title.trim(), day:+v.day, month:+v.month, year:num(v.year), notes:v.notes.trim()});
+      ui.tab = 'events'; commit();
+    });
+  },
+  editEvent(id){
+    const e = byId(data.events, id);
+    openForm('עריכת תאריך', eventFields, e, v => {
+      Object.assign(e, {type:v.type, title:v.title.trim(), day:+v.day, month:+v.month, year:num(v.year), notes:v.notes.trim()});
+      commit();
+    });
+  },
+  delEvent(id){
+    const e = byId(data.events, id);
+    if(!confirm(`למחוק את ${evName(e)} (${fmtDate(e)})?`)) return;
+    data.events = data.events.filter(x => x.id !== id); commit();
+  },
+  addGift(pid, btn){
+    const status = btn?.dataset.status || 'idea';
+    openForm(status === 'given' ? 'מתנה שכבר נתתי' : 'רעיון למתנה', giftFields,
+      {status, priority:2, givenYear: status === 'given' ? new Date().getFullYear() : ''}, v => {
+        data.gifts.push(giftFromForm({id:uid(), personId:pid, createdAt:Date.now()}, v)); commit();
+      });
+  },
+  editGift(id){
+    const g = byId(data.gifts, id);
+    openForm('עריכת מתנה', giftFields, g, v => { giftFromForm(g, v); commit(); });
+  },
+  delGift(id){
+    const g = byId(data.gifts, id);
+    if(!confirm(`למחוק את "${g.title}"?`)) return;
+    data.gifts = data.gifts.filter(x => x.id !== id); commit();
+  },
+  markBought(id){ byId(data.gifts, id).status = 'bought'; commit(); toast('סומן כנקנה'); },
+  markGiven(id){
+    const g = byId(data.gifts, id);
+    g.status = 'given'; g.givenYear = g.givenYear || new Date().getFullYear(); commit(); toast('נוסף להיסטוריה');
+  },
+  tab(name){ ui.tab = name; render(); },
+  async connect(){
+    try{ Sync.set('saving'); await Drive.connect(); toast('מחובר לדרייב. הנתונים מסונכרנים.'); render(); }
+    catch(e){ Sync.set(localStorage.getItem(LS_CONN) ? 'idle' : 'off'); toast(e.message); }
+  },
+  disconnect(){ Drive.disconnect(); render(); toast('נותק מהדרייב. הנתונים נשארו במכשיר הזה.'); },
+  exportJson(){
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], {type:'application/json'}));
+    a.download = `birthdays-backup-${new Date().toISOString().slice(0,10)}.json`;
+    a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  },
+  importJson(){ document.getElementById('importFile').click(); },
+  goSettings(){ location.hash = '#/settings'; }
+};
+
+function giftFromForm(g, v){
+  return Object.assign(g, {
+    title:v.title.trim(), status:v.status, priority:+v.priority, price:num(v.price), store:v.store.trim(),
+    link:v.link.trim(), notes:v.notes.trim(),
+    givenYear: v.status === 'given' ? (num(v.givenYear) || new Date().getFullYear()) : num(v.givenYear)
+  });
+}
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]');
+  if(b && ACTIONS[b.dataset.act]) ACTIONS[b.dataset.act](b.dataset.id, b);
+});
+document.addEventListener('submit', e => {
+  if(e.target.id !== 'cidForm') return;
+  e.preventDefault();
+  localStorage.setItem(LS_CID, new FormData(e.target).get('cid').trim());
+  Drive.client = null; render(); toast('ה־Client ID נשמר. אפשר להתחבר.');
+});
+document.getElementById('importFile').addEventListener('change', async e => {
+  const file = e.target.files[0]; e.target.value = '';
+  if(!file) return;
+  try{
+    const d = JSON.parse(await file.text());
+    if(!Array.isArray(d.people)) throw new Error();
+    if(!confirm('הגיבוי יחליף את כל הנתונים הנוכחיים. להמשיך?')) return;
+    data = normalize(d); commit(); toast('הגיבוי נטען');
+  }catch(err){ toast('הקובץ הזה לא נראה כמו גיבוי של האפליקציה.'); }
+});
+
+/* ---------- Google Drive ---------- */
+const Drive = {
+  token:null, exp:0, client:null,
+  ready(){ return !!this.token && Date.now() < this.exp - 60000; },
+  getClient(){
+    const cid = localStorage.getItem(LS_CID);
+    if(!cid) throw new Error('חסר Client ID. מוסיפים אותו בהגדרות.');
+    if(!window.google?.accounts?.oauth2) throw new Error('ספריית ההתחברות של גוגל לא נטענה. בודקים את החיבור לאינטרנט ומרעננים את הדף.');
+    if(!this.client) this.client = google.accounts.oauth2.initTokenClient({client_id:cid, scope:SCOPE, callback:() => {}});
+    return this.client;
+  },
+  getToken(){
+    return new Promise((resolve, reject) => {
+      let c; try{ c = this.getClient(); }catch(e){ return reject(e); }
+      c.callback = r => {
+        if(r.error) return reject(new Error('ההתחברות לגוגל נכשלה: ' + r.error));
+        this.token = r.access_token; this.exp = Date.now() + r.expires_in * 1000;
+        localStorage.setItem(LS_CONN, '1'); resolve();
+      };
+      c.error_callback = err => reject(new Error(err?.type === 'popup_closed' ? 'חלון ההתחברות נסגר לפני שהתהליך הסתיים.' : 'חלון ההתחברות נחסם או נכשל. מאשרים חלונות קופצים לאתר ומנסים שוב.'));
+      c.requestAccessToken({prompt:''});
+    });
+  },
+  async api(url, opts = {}){
+    const r = await fetch(url, {...opts, headers:{...(opts.headers || {}), Authorization:'Bearer ' + this.token}});
+    if(r.status === 401){ this.token = null; const e = new Error('פג תוקף החיבור לגוגל. מתחברים שוב.'); e.auth = true; throw e; }
+    return r;
+  },
+  async findId(){
+    let id = localStorage.getItem(LS_FILE);
+    if(id) return id;
+    const q = encodeURIComponent(`name='${FILE_NAME}' and trashed=false`);
+    const r = await this.api(`https://www.googleapis.com/drive/v3/files?q=${q}&spaces=drive&fields=files(id)&orderBy=modifiedTime desc`);
+    if(!r.ok) throw new Error('החיפוש בדרייב נכשל.');
+    id = (await r.json()).files?.[0]?.id || null;
+    if(id) localStorage.setItem(LS_FILE, id);
+    return id;
+  },
+  async load(){
+    const id = await this.findId();
+    if(!id) return null;
+    const r = await this.api(`https://www.googleapis.com/drive/v3/files/${id}?alt=media`);
+    if(r.status === 404){ localStorage.removeItem(LS_FILE); return null; }
+    if(!r.ok) throw new Error('קריאת הקובץ מהדרייב נכשלה.');
+    return r.json();
+  },
+  async save(d){
+    const body = JSON.stringify(d);
+    const id = await this.findId();
+    if(id){
+      const r = await this.api(`https://www.googleapis.com/upload/drive/v3/files/${id}?uploadType=media`,
+        {method:'PATCH', headers:{'Content-Type':'application/json; charset=UTF-8'}, body});
+      if(r.ok) return;
+      if(r.status !== 404) throw new Error('השמירה בדרייב נכשלה.');
+      localStorage.removeItem(LS_FILE);
+    }
+    const b = 'mt' + Date.now();
+    const multipart = `--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({name:FILE_NAME, mimeType:'application/json'})}\r\n--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${body}\r\n--${b}--`;
+    const r = await this.api('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id',
+      {method:'POST', headers:{'Content-Type':'multipart/related; boundary=' + b}, body:multipart});
+    if(!r.ok) throw new Error('יצירת הקובץ בדרייב נכשלה.');
+    localStorage.setItem(LS_FILE, (await r.json()).id);
+  },
+  async connect(){
+    await this.getToken();
+    const remote = await this.load();
+    if(remote && Array.isArray(remote.people) && (remote.updatedAt || 0) > (data.updatedAt || 0)){
+      data = normalize(remote); saveLocal(); render();
+    } else {
+      await this.save(data);
+    }
+    Sync.set('ok');
+  },
+  disconnect(){
+    if(this.token && window.google?.accounts?.oauth2) google.accounts.oauth2.revoke(this.token, () => {});
+    this.token = null; localStorage.removeItem(LS_CONN); localStorage.removeItem(LS_FILE); Sync.set('off');
+  }
+};
+
+const Sync = {
+  state: localStorage.getItem(LS_CONN) ? 'idle' : 'off', timer:null,
+  schedule(){
+    if(!Drive.ready()){ this.set(localStorage.getItem(LS_CONN) ? 'unsynced' : 'off'); return; }
+    clearTimeout(this.timer); this.set('saving');
+    this.timer = setTimeout(async () => {
+      try{ await Drive.save(data); this.set('ok'); }
+      catch(e){ this.set(e.auth ? 'unsynced' : 'error'); if(!e.auth) toast(e.message); }
+    }, 1200);
+  },
+  set(s){ this.state = s; renderSync(); }
+};
+function renderSync(){
+  const el = document.getElementById('sync');
+  const hasCid = !!localStorage.getItem(LS_CID);
+  const map = {
+    off: `<button class="linkbtn" data-act="${hasCid ? 'connect' : 'goSettings'}">חיבור לדרייב</button>`,
+    idle: `<button class="linkbtn" data-act="connect">סנכרון עם הדרייב</button>`,
+    unsynced: `<button class="linkbtn" data-act="connect">יש שינויים שלא נשמרו בדרייב</button>`,
+    saving: `<span class="muted">שומר בדרייב…</span>`,
+    ok: `<span class="muted">נשמר בדרייב</span>`,
+    error: `<button class="linkbtn" data-act="connect">השמירה בדרייב נכשלה, לנסות שוב</button>`
+  };
+  el.innerHTML = map[Sync.state];
+}
+
+/* ---------- כללי ---------- */
+let toastTimer;
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 3500);
+}
+function render(){
+  const [, route = '', id] = (location.hash || '#/').split('/');
+  const main = document.getElementById('main');
+  document.querySelectorAll('[data-nav]').forEach(a => {
+    const on = a.dataset.nav === route || (route === 'p' && a.dataset.nav === 'people');
+    on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
+  });
+  if(route === 'people') main.innerHTML = viewPeople();
+  else if(route === 'p' && byId(data.people, id)) main.innerHTML = viewPerson(id);
+  else if(route === 'settings') main.innerHTML = viewSettings();
+  else main.innerHTML = viewDashboard();
+  renderSync();
+}
+window.addEventListener('hashchange', () => { render(); window.scrollTo(0, 0); });
+render();
+</script>
+</body>
+</html>
