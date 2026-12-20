@@ -111,6 +111,19 @@ input[type="date"]{direction:ltr;text-align:right}
 .field.check input{width:18px;height:18px;accent-color:var(--accent);margin:0}
 input[type="time"],input[type="url"]{direction:ltr;text-align:right}
 
+/* day plan */
+.step{display:grid;grid-template-columns:72px 1fr;gap:14px}
+.step .time{font-family:'Secular One',sans-serif;font-size:20px;line-height:1.2;padding-top:2px}
+.step .time small{display:block;font-family:'Assistant',sans-serif;font-size:13px;color:var(--muted)}
+.step .time.all{font-family:'Assistant',sans-serif;font-size:14px;font-weight:600;color:var(--muted)}
+.step.past{opacity:.6}
+.sec-head h2 .chip{vertical-align:4px}
+.booking{margin-top:2px}
+.plan-tip{font-size:15px;margin-top:20px}
+.form-sec{font-family:'Secular One',sans-serif;font-size:17px;color:var(--ink);margin-top:6px;padding-top:14px;border-top:1px solid var(--line)}
+.field[hidden]{display:none}
+input[type="tel"]{direction:ltr;text-align:right}
+
 /* empty states */
 .empty{padding:28px 22px;text-align:center;color:var(--muted)}
 .empty p{margin:0 0 14px}
@@ -212,10 +225,12 @@ const CATS = {
               active:'מקומות שהוזמנו',     done:'מקומות שכבר היינו בהם',    example:'מסעדה איטלקית בנמל'},
   experience:{label:'חוויה', plural:'חוויות', icon:'🎟️', place:'מקום',          search:'web',  st:['רעיון','הוזמנה','עשינו'],      act:['הזמנתי','עשינו'],
               active:'חוויות שהוזמנו',     done:'חוויות שכבר עשינו',        example:'סדנת קרמיקה זוגית'},
+  plan:      {label:'פעילות', plural:'פעילויות', icon:'📍', place:'מקום',        search:'maps', st:['רעיון','מתוכנן','היה'],        act:['סגרתי','היה'],
+              active:'פעילויות מתוכננות',  done:'פעילויות שהיו',            example:'ארוחת בוקר בבית עם בלונים'},
   supplies:  {label:'נספח',  plural:'נספחים', icon:'🕯️', place:'חנות',          search:'shop', st:['לקנות','נקנה','נוצל'],         act:['קניתי','נוצל'],
               active:'נקנו',               done:'נוצלו',                    example:'נרות מספרים ונייר עטיפה'}
 };
-const ST_INDEX = {idea:0, bought:1, given:2};
+const BOOKING_CATS = ['restaurant','experience','cake','plan'];
 const CREDIT_KINDS = {credit:'זיכוי', giftcard:'כרטיס מתנה', voucher:'שובר'};
 const PROFILE_FIELDS = [
   ['shirt','מידת חולצה'],['pants','מידת מכנסיים'],['shoes','מידת נעליים'],['ring','מידת טבעת'],
@@ -328,7 +343,17 @@ function calMark(o, noDate){
   if(noDate) return '<span class="warn">צריך תאריך כדי להוסיף ליומן</span>';
   return o.calId ? '<span class="cal-on">ביומן גוגל</span>' : '<span>יתווסף ליומן בסנכרון הבא</span>';
 }
-function trash(...objs){ objs.forEach(o => { if(o && o.calId) data.calTrash.push(o.calId); }); }
+function trash(...objs){ objs.forEach(o => { if(o){ if(o.calId) data.calTrash.push(o.calId); if(o.calTaskId) data.calTrash.push(o.calTaskId); } }); }
+const weekday = iso => { const [y, m, d] = iso.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString('he-IL', {weekday:'long'}); };
+function freeze(g){ if(g.status !== 'idea' && !g.whenDate && g.eventId) g.whenDate = itemDate(g); }
+function dueText(iso){
+  const n = daysToIso(iso);
+  return n < 0 ? 'באיחור' : n === 0 ? 'עד היום' : n === 1 ? 'עד מחר' : `עד ${fmtShort(iso)}`;
+}
+function bookingBits(g){
+  return [g.confirmation ? `אישור ${esc(g.confirmation)}` : '', g.guests ? `${esc(g.guests)} אנשים` : '',
+    g.deposit !== '' && g.deposit != null ? `מקדמה ${money(g.deposit)}` : '', g.phone ? `<a href="tel:${esc(g.phone)}" dir="ltr">${esc(g.phone)}</a>` : ''].filter(Boolean);
+}
 
 /* ---------- תצוגות ---------- */
 function viewDashboard(){
@@ -345,7 +370,7 @@ function viewDashboard(){
     const {e, days} = up[0];
     const ideas = ideasOf(e.personId).length;
     const extra = [fmtDate(e), evYears(e), ideas ? ideasText(ideas) : 'עוד אין רעיונות'].filter(Boolean).join(', ');
-    html += `<a class="tag" href="#/p/${e.personId}">
+    html += `<a class="tag" href="#/plan/${e.id}">
       <span class="who">${esc(personName(e.personId))}</span>
       <span class="what">${esc(evName(e))}</span>
       <span class="extra">${esc(extra)}</span>
@@ -359,7 +384,7 @@ function viewDashboard(){
   const soon = up.slice(1).filter(x => x.days <= 60);
   if(soon.length){
     html += `<section><div class="sec-head"><h2>בחודשיים הקרובים</h2></div><div class="panel"><ul class="list">
-      ${soon.map(({e, days}) => `<li class="row"><a class="main" href="#/p/${e.personId}">
+      ${soon.map(({e, days}) => `<li class="row"><a class="main" href="#/plan/${e.id}">
         <div class="title">${esc(personName(e.personId))}</div>
         <div class="meta"><span>${esc(evName(e))}</span><span>${esc(fmtDate(e))}</span>${evYears(e) ? `<span>${evYears(e)}</span>` : ''}</div></a>
         <span class="days">${daysText(days)}</span></li>`).join('')}
@@ -370,6 +395,13 @@ function viewDashboard(){
   if(expiring.length){
     html += `<section><div class="sec-head"><h2>זיכויים שעומדים לפוג</h2><a class="btn small ghost" href="#/credits">כל הזיכויים</a></div>
       <div class="panel"><ul class="list">${expiring.map(c => creditRow(c)).join('')}</ul></div></section>`;
+  }
+
+  const tasks = data.gifts.filter(g => g.status === 'idea' && g.bookBy && daysToIso(g.bookBy) <= 14)
+    .sort((a, b) => a.bookBy < b.bookBy ? -1 : 1);
+  if(tasks.length){
+    html += `<section><div class="sec-head"><h2>משימות</h2></div>
+      <div class="panel"><ul class="list">${tasks.map(taskRow).join('')}</ul></div></section>`;
   }
 
   const inRange = g => { const d = itemDate(g); return d && daysToIso(d) >= 0 && daysToIso(d) <= 30; };
@@ -463,7 +495,7 @@ function viewPerson(id){
           <div class="meta"><span>${esc(fmtDate(e))}${e.year ? ' ' + e.year : ''}</span>${evYears(e) ? `<span>${evYears(e)}</span>` : ''}${calMark(e)}</div></div>
           <span class="days">${daysText(days)}</span></div>
         ${e.notes ? `<p class="note">${esc(e.notes)}</p>` : ''}
-        <div class="actions"><button class="btn small ghost" data-act="editEvent" data-id="${e.id}">עריכה</button>
+        <div class="actions"><a class="btn small" href="#/plan/${e.id}">תכנון היום</a><button class="btn small ghost" data-act="editEvent" data-id="${e.id}">עריכה</button>
           <button class="btn small ghost danger" data-act="delEvent" data-id="${e.id}">מחיקה</button></div></li>`).join('')}</ul></div>`
         : `<div class="panel empty"><p>אין עדיין תאריכים. מתחילים מיום ההולדת.</p></div>`}</section>`;
   }
@@ -478,7 +510,7 @@ function viewPerson(id){
 
   return `<a class="back" href="#/people">כל האנשים</a>
     <div class="person-head"><div><h1>${esc(p.name)}</h1>
-      <div class="meta">${p.relation ? `<span>${esc(p.relation)}</span>` : ''}${next ? `<span>${esc(evName(next.e))} ${daysText(next.days)}</span>` : ''}</div></div>
+      <div class="meta">${p.relation ? `<span>${esc(p.relation)}</span>` : ''}${next ? `<a href="#/plan/${next.e.id}">${esc(evName(next.e))} ${daysText(next.days)}</a>` : ''}</div></div>
       <div class="actions"><button class="btn small ghost" data-act="editPerson" data-id="${id}">עריכה</button>
         <button class="btn small ghost danger" data-act="delPerson" data-id="${id}">מחיקה</button></div></div>
     <div class="tabs">${tabs.map(([k, l]) => `<button data-act="tab" data-id="${k}" aria-pressed="${ui.tab === k}">${l}</button>`).join('')}</div>
@@ -522,32 +554,95 @@ function creditRow(c){
     </div></li>`;
 }
 
-function giftRow(g, showPerson, showCat){
+function taskRow(g){
+  const n = daysToIso(g.bookBy);
+  return `<li class="row"><a class="main" href="${g.eventId ? '#/plan/' + g.eventId : '#/p/' + g.personId}">
+      <div class="title">להזמין: ${esc(g.title)}</div>
+      <div class="meta"><span>${esc(personName(g.personId))}</span><span class="${n <= 2 ? 'warn' : ''}">${dueText(g.bookBy)}</span></div></a>
+    <div class="actions" style="margin:0">${g.phone ? `<a class="btn small ghost" href="tel:${esc(g.phone)}">חיוג</a>` : ''}
+      <button class="btn small" data-act="markBought" data-id="${g.id}">${cat(g).act[0]}</button></div></li>`;
+}
+
+const giftRow = (g, showPerson, showCat) => `<li>${giftBody(g, showPerson, showCat)}</li>`;
+function giftBody(g, showPerson, showCat, inPlan){
   const c = cat(g);
   const d = itemDate(g), when = whenText(g);
   const dn = d && g.status !== 'given' ? daysToIso(d) : -1;
   const meta = [
     showPerson ? `<a href="#/p/${g.personId}">${esc(personName(g.personId))}</a>` : '',
-    when ? `<span class="${dn >= 0 && dn <= 7 ? 'warn' : ''}">${esc(when)}${dn >= 0 && dn <= 60 ? ` (${daysText(dn)})` : ''}</span>` : '',
+    when && !inPlan ? `<span class="${dn >= 0 && dn <= 7 ? 'warn' : ''}">${esc(when)}${dn >= 0 && dn <= 60 ? ` (${daysText(dn)})` : ''}</span>` : '',
+    g.status === 'idea' && g.bookBy ? `<span class="${daysToIso(g.bookBy) <= 3 ? 'warn' : ''}">להזמין ${dueText(g.bookBy)}</span>` : '',
     g.price !== '' && g.price != null ? esc(money(g.price)) : '',
     esc(g.store || ''),
     g.status !== 'given' ? calMark(g, !d) : ''
   ].filter(Boolean);
   const link = safeUrl(g.link);
   const [sUrl, sLabel] = searchLink(g);
-  return `<li>
-    <div class="title">${esc(g.title)}${showCat || showPerson ? `<span class="chip cat">${c.label}</span>` : ''}${g.status === 'idea' ? `<span class="chip p${g.priority}">${PRIORITY[g.priority]}</span>` : ''}${g.status === 'bought' ? `<span class="chip p3">${c.st[1]}</span>` : ''}</div>
+  const booking = bookingBits(g);
+  return `
+    <div class="title">${esc(g.title)}${showCat || showPerson ? `<span class="chip cat">${c.label}</span>` : ''}${g.status === 'idea' && !inPlan ? `<span class="chip p${g.priority}">${PRIORITY[g.priority]}</span>` : ''}${g.status === 'idea' && inPlan ? `<span class="chip p3">${c.st[0]}</span>` : ''}${g.status === 'bought' ? `<span class="chip p3">${c.st[1]}</span>` : ''}</div>
     ${meta.length ? `<div class="meta">${meta.map(m => m.startsWith('<span') ? m : `<span>${m}</span>`).join('')}</div>` : ''}
+    ${booking.length ? `<div class="meta booking">${booking.map(b => `<span>${b}</span>`).join('')}</div>` : ''}
     ${g.notes ? `<p class="note">${esc(g.notes)}</p>` : ''}
     ${creditHint(g)}
     <div class="actions">
-      ${g.status !== 'given' ? `<a class="btn small" href="${esc(sUrl)}" target="_blank" rel="noopener">${sLabel}</a>` : ''}
+      ${g.phone && g.status !== 'given' ? `<a class="btn small ghost" href="tel:${esc(g.phone)}">חיוג</a>` : ''}
+      ${g.status !== 'given' && (g.category !== 'plan' || g.store) ? `<a class="btn small" href="${esc(sUrl)}" target="_blank" rel="noopener">${sLabel}</a>` : ''}
       ${link ? `<a class="btn small ghost" href="${esc(link)}" target="_blank" rel="noopener">קישור</a>` : ''}
       ${g.status === 'idea' ? `<button class="btn small ghost" data-act="markBought" data-id="${g.id}">${c.act[0]}</button>` : ''}
       ${g.status === 'bought' ? `<button class="btn small ghost" data-act="markGiven" data-id="${g.id}">${c.act[1]}</button>` : ''}
       <button class="btn small ghost" data-act="editGift" data-id="${g.id}">עריכה</button>
       <button class="btn small ghost danger" data-act="delGift" data-id="${g.id}">מחיקה</button>
-    </div></li>`;
+    </div>`;
+}
+
+/* ---------- תכנון היום ---------- */
+function viewPlan(eid){
+  const e = byId(data.events, eid), pid = e.personId;
+  const d0 = isoOf(nextDate(e)), from = addDaysIso(todayIso(), -2);
+  const items = data.gifts.filter(g => g.eventId === eid && (itemDate(g) || d0) >= from);
+  const steps = items.filter(g => g.category !== 'supplies');
+  const groups = {[d0]: []};
+  steps.forEach(g => (groups[itemDate(g) || d0] ??= []).push(g));
+  const dates = Object.keys(groups).sort();
+
+  const todo = [];
+  items.filter(g => g.status === 'idea' && g.bookBy).sort((a, b) => a.bookBy < b.bookBy ? -1 : 1).forEach(g => {
+    const n = daysToIso(g.bookBy);
+    todo.push(`<li class="row"><div><div class="title">להזמין: ${esc(g.title)}</div>
+      <div class="meta"><span class="${n <= 2 ? 'warn' : ''}">${dueText(g.bookBy)}</span>${g.phone ? `<a href="tel:${esc(g.phone)}" dir="ltr">${esc(g.phone)}</a>` : ''}</div></div>
+      <button class="btn small" data-act="markBought" data-id="${g.id}">${cat(g).act[0]}</button></li>`);
+  });
+  items.filter(g => g.category === 'supplies' && g.status === 'idea').forEach(g => {
+    todo.push(`<li class="row"><div><div class="title">לקנות: ${esc(g.title)}</div>${g.store ? `<div class="meta"><span>${esc(g.store)}</span></div>` : ''}</div>
+      <button class="btn small" data-act="markBought" data-id="${g.id}">קניתי</button></li>`);
+  });
+  if(!items.some(g => g.category === 'gift' && g.status !== 'idea')){
+    const ideas = data.gifts.filter(g => g.personId === pid && g.category === 'gift' && g.status === 'idea').length;
+    todo.push(`<li class="row"><div><div class="title">עוד לא נקנתה מתנה</div>
+      <div class="meta"><span>${ideas ? `יש ${ideasText(ideas)} למתנה` : 'אין עדיין רעיונות למתנה'}</span></div></div>
+      <a class="btn small" href="#/p/${pid}" data-act="cat" data-id="gift">לרעיונות</a></li>`);
+  }
+
+  const stepLi = g => `<li class="step${g.status === 'given' ? ' past' : ''}">
+    <div class="time${g.whenTime ? '' : ' all'}">${g.whenTime ? `${g.whenTime}${g.endTime ? `<small>עד ${g.endTime}</small>` : ''}` : 'במהלך<br>היום'}</div>
+    <div>${giftBody(g, false, true, true)}</div></li>`;
+  const byTime = (a, b) => (a.whenTime || '') < (b.whenTime || '') ? -1 : 1;
+
+  return `<a class="back" href="#/p/${pid}">${esc(personName(pid))}</a>
+    <div class="person-head"><div><h1>${esc(evName(e))}: ${esc(personName(pid))}</h1>
+      <div class="meta"><span>${weekday(d0)}, ${fmtShort(d0)}</span><span class="days">${daysText(daysUntil(e))}</span>${evYears(e) ? `<span>${evYears(e)}</span>` : ''}</div></div>
+      <div class="actions"><button class="btn small primary" data-act="addStep" data-id="${eid}">הוספת שלב</button></div></div>
+    ${todo.length ? `<section><div class="sec-head"><h2>לפני היום</h2></div><div class="panel"><ul class="list">${todo.join('')}</ul></div></section>` : ''}
+    ${dates.map(d => {
+      const list = groups[d].sort(byTime);
+      return `<section><div class="sec-head"><h2>${weekday(d)}, ${fmtShort(d)}${d === d0 ? '<span class="chip p1">היום עצמו</span>' : ''}</h2>
+          <button class="btn small" data-act="addStep" data-id="${eid}" data-date="${d}">הוספה ליום הזה</button></div>
+        ${list.length ? `<div class="panel"><ul class="list">${list.map(stepLi).join('')}</ul></div>`
+          : `<div class="panel empty"><p>עוד אין כלום ביום הזה. ארוחת בוקר, מתנה, חוויה, ארוחת ערב: מוסיפים שלב לכל אחד, עם שעה אם יש.</p></div>`}
+      </section>`;
+    }).join('')}
+    <p class="muted plan-tip">שלב ביום אחר, למשל ארוחה ביום שישי שלפני, מוסיפים עם "הוספת שלב" ובוחרים לו תאריך.</p>`;
 }
 
 function creditHint(g){
@@ -603,15 +698,17 @@ function fieldHtml(f, v, first){
       <label><span>שנה (לא חובה)</span><input name="year" type="number" inputmode="numeric" min="1900" max="2100" value="${esc(v.year ?? '')}"></label>
     </fieldset>`;
   }
+  const grp = f.group ? ` data-group="${f.group}"` : '';
+  if(f.type === 'heading') return `<div class="field full form-sec"${grp}>${f.label}</div>`;
   if(f.type === 'checkbox'){
-    return `<div class="field full check"><label><input type="checkbox" name="${f.name}"${v[f.name] ? ' checked' : ''}> ${f.label}</label>${f.hint ? `<small>${f.hint}</small>` : ''}</div>`;
+    return `<div class="field full check"${grp}><label><input type="checkbox" name="${f.name}"${v[f.name] ? ' checked' : ''}> ${f.label}</label>${f.hint ? `<small>${f.hint}</small>` : ''}</div>`;
   }
   const id = 'f_' + f.name, val = v[f.name] ?? '', af = first ? ' autofocus' : '';
   let input;
   if(f.type === 'select') input = `<select id="${id}" name="${f.name}"${af}>${f.options.map(([k, l]) => opt(k, val, l)).join('')}</select>`;
   else if(f.type === 'textarea') input = `<textarea id="${id}" name="${f.name}" rows="3"${af}>${esc(val)}</textarea>`;
   else input = `<input id="${id}" name="${f.name}" type="${f.type || 'text'}" value="${esc(val)}"${f.required ? ' required' : ''}${f.placeholder ? ` placeholder="${esc(f.placeholder)}"` : ''}${f.type === 'number' ? ' inputmode="decimal" min="0" step="any"' : ''}${af}>`;
-  return `<div class="field${f.full ? ' full' : ''}"><label for="${id}">${f.label}</label>${input}${f.hint ? `<small>${f.hint}</small>` : ''}</div>`;
+  return `<div class="field${f.full ? ' full' : ''}"${grp}><label for="${id}">${f.label}</label>${input}${f.hint ? `<small>${f.hint}</small>` : ''}</div>`;
 }
 function openForm(title, fields, values, onSave){
   dlg.innerHTML = `<form method="dialog" class="form"><h2 id="dlg-title">${esc(title)}</h2>
@@ -647,11 +744,19 @@ function itemFields(pid){
     {name:'price', label:'מחיר משוער', type:'number'},
     {name:'store', label:'חנות', full:true},
     {name:'link', label:'קישור', type:'url', full:true, placeholder:'https://'},
+    {name:'h1', label:'מתי', type:'heading'},
     {name:'eventId', label:'לאיזה אירוע', type:'select', full:true, options:[['', 'בלי אירוע מסוים'], ...evs.map(e => [e.id, `${evName(e)}, ${fmtDate(e)}`])]},
-    {name:'whenDate', label:'מתי', type:'date', hint:'ריק = ביום האירוע'},
-    {name:'whenTime', label:'שעה', type:'time', hint:'לא חובה'},
-    {name:'cal', label:'להוסיף ליומן גוגל', type:'checkbox', hint:'צריך תאריך או אירוע. תזכורת יום לפני.'},
-    {name:'givenYear', label:'שנה', type:'number', hint:'למה שכבר היה, אם אין תאריך'},
+    {name:'whenDate', label:'תאריך', type:'date', hint:'ריק = ביום האירוע'},
+    {name:'whenTime', label:'משעה', type:'time'},
+    {name:'endTime', label:'עד שעה', type:'time', hint:'לא חובה'},
+    {name:'cal', label:'להוסיף ליומן גוגל', type:'checkbox', hint:'צריך תאריך או אירוע. אם יש "להזמין עד", גם הוא ייכנס ליומן.'},
+    {name:'h2', label:'פרטי הזמנה', type:'heading', group:'booking'},
+    {name:'phone', label:'טלפון', type:'tel', group:'booking'},
+    {name:'confirmation', label:'מספר אישור', group:'booking'},
+    {name:'guests', label:'מספר אנשים', type:'number', group:'booking'},
+    {name:'deposit', label:'מקדמה ששולמה', type:'number', group:'booking'},
+    {name:'bookBy', label:'להזמין עד', type:'date', group:'booking', hint:'יופיע במשימות בלוח הראשי'},
+    {name:'givenYear', label:'שנה', type:'number', group:'given', hint:'אם אין תאריך'},
     {name:'notes', label:'הערות', type:'textarea', full:true}
   ];
 }
@@ -664,7 +769,13 @@ function wireItemForm(form){
     storeLbl.textContent = c.place;
     title.placeholder = 'למשל: ' + c.example;
   };
-  catSel.addEventListener('change', upd); upd();
+  const groups = () => {
+    form.querySelectorAll('[data-group="booking"]').forEach(el => { el.hidden = !BOOKING_CATS.includes(catSel.value); });
+    form.querySelectorAll('[data-group="given"]').forEach(el => { el.hidden = stSel.value !== 'given'; });
+  };
+  catSel.addEventListener('change', () => { upd(); groups(); });
+  stSel.addEventListener('change', groups);
+  upd(); groups();
 }
 const creditFields = [
   {name:'store', label:'חנות', required:true, full:true, placeholder:'למשל: סטימצקי'},
@@ -750,7 +861,7 @@ const ACTIONS = {
     trash(g);
     data.gifts = data.gifts.filter(x => x.id !== id); commit();
   },
-  markBought(id){ const g = byId(data.gifts, id); g.status = 'bought'; commit(); toast(`סומן: ${cat(g).st[1]}`); },
+  markBought(id){ const g = byId(data.gifts, id); g.status = 'bought'; freeze(g); commit(); toast(`סומן: ${cat(g).st[1]}`); },
   markGiven(id){
     const g = byId(data.gifts, id);
     g.status = 'given';
@@ -759,6 +870,14 @@ const ACTIONS = {
     commit(); toast('נוסף להיסטוריה');
   },
   cat(k){ ui.cat = k; render(); },
+  addStep(eid, btn){
+    const e = byId(data.events, eid), d = btn?.dataset.date || '';
+    const form = openForm('שלב חדש בתכנון', itemFields(e.personId),
+      {category:'plan', status:'idea', priority:2, eventId:eid, whenDate: d && d !== isoOf(nextDate(e)) ? d : ''}, v => {
+        data.gifts.push(giftFromForm({id:uid(), personId:e.personId, createdAt:Date.now()}, v)); commit();
+      });
+    wireItemForm(form);
+  },
   addCredit(){
     openForm('זיכוי חדש', creditFields, {kind:'credit'}, v => {
       const amount = num(v.amount);
@@ -815,8 +934,10 @@ function giftFromForm(g, v){
   Object.assign(g, {
     title:v.title.trim(), category:v.category, status:v.status, priority:+v.priority, price:num(v.price), store:v.store.trim(),
     link:v.link.trim(), notes:v.notes.trim(), eventId:v.eventId, whenDate:v.whenDate || '', whenTime:v.whenTime || '',
-    cal:v.cal === 'on', givenYear:num(v.givenYear)
+    cal:v.cal === 'on', givenYear:num(v.givenYear), endTime:v.endTime || '', phone:v.phone.trim(),
+    confirmation:v.confirmation.trim(), guests:num(v.guests), deposit:num(v.deposit), bookBy:v.bookBy || ''
   });
+  freeze(g);
   if(g.status === 'given'){
     if(!g.whenDate && g.eventId) g.whenDate = itemDate(g);
     if(!g.givenYear) g.givenYear = g.whenDate ? +g.whenDate.slice(0, 4) : new Date().getFullYear();
@@ -926,9 +1047,11 @@ const Drive = {
 /* ---------- Google Calendar ---------- */
 const allDay = iso => ({start:{date:iso}, end:{date:addDaysIso(iso, 1)}});
 const pops = (...mins) => ({useDefault:false, overrides:mins.map(minutes => ({method:'popup', minutes}))});
-function timed(iso, time, hours){
+function timed(iso, time, hours, endTime){
   const [y, m, d] = iso.split('-').map(Number), [h, mi] = time.split(':').map(Number);
-  const s = new Date(y, m - 1, d, h, mi), e = new Date(s.getTime() + hours * 3600000);
+  const s = new Date(y, m - 1, d, h, mi);
+  let e = new Date(s.getTime() + hours * 3600000);
+  if(endTime){ const [eh, em] = endTime.split(':').map(Number), t = new Date(y, m - 1, d, eh, em); if(t > s) e = t; }
   const f = x => `${isoOf(x)}T${pad(x.getHours())}:${pad(x.getMinutes())}:00`;
   return {start:{dateTime:f(s), timeZone:TZ}, end:{dateTime:f(e), timeZone:TZ}};
 }
@@ -945,11 +1068,18 @@ const Cal = {
     if(!d) return null;
     const c = cat(g);
     return {summary:`${c.icon} ${c.label}: ${g.title} (${personName(g.personId)})`,
-      description:[g.store, money(g.price), safeUrl(g.link), g.notes].filter(Boolean).join('\n'),
-      location:(g.category === 'restaurant' || g.category === 'experience') ? (g.store || '') : '',
-      ...(g.whenTime ? timed(d, g.whenTime, g.category === 'restaurant' ? 2 : 1) : allDay(d)),
+      description:[g.store, money(g.price), g.phone ? 'טלפון: ' + g.phone : '', g.confirmation ? 'אישור: ' + g.confirmation : '',
+        g.guests ? 'אנשים: ' + g.guests : '', g.deposit ? 'מקדמה: ' + money(g.deposit) : '', safeUrl(g.link), g.notes].filter(Boolean).join('\n'),
+      location:BOOKING_CATS.includes(g.category) && g.category !== 'cake' ? (g.store || '') : '',
+      ...(g.whenTime ? timed(d, g.whenTime, g.category === 'restaurant' ? 2 : 1, g.endTime) : allDay(d)),
       reminders: g.whenTime ? pops(1440, 120) : pops(DAY_BEFORE_9),
       transparency: g.whenTime ? 'opaque' : 'transparent'};
+  },
+  forTask(g){
+    if(g.status !== 'idea' || !g.bookBy) return null;
+    return {summary:`להזמין: ${g.title} (${personName(g.personId)})`,
+      description:[g.phone ? 'טלפון: ' + g.phone : '', g.store, g.notes].filter(Boolean).join('\n'),
+      ...allDay(g.bookBy), reminders:pops(DAY_BEFORE_9), transparency:'transparent'};
   },
   forCredit(c){
     if(!isActive(c) || !c.expiry) return null;
@@ -981,26 +1111,27 @@ const Cal = {
     const r = await this.call('DELETE', `${CAL_API}/${encodeURIComponent(id)}`);
     if(!r.ok && r.status !== 404 && r.status !== 410) throw await this.fail(r);
   },
-  needed(){ return data.calTrash.length || [...data.events, ...data.gifts, ...data.credits].some(o => o.cal || o.calId); },
+  needed(){ return data.calTrash.length || [...data.events, ...data.gifts, ...data.credits].some(o => o.cal || o.calId || o.calTaskId); },
   async reconcile(){
     if(!this.needed()) return;
     if(!Drive.calOk) throw new Error('לא ניתנה הרשאה ליומן גוגל. בהגדרות לוחצים "ניתוק", מתחברים שוב ומאשרים את היומן.');
     let changed = false;
-    const run = async (list, build) => {
+    const run = async (list, build, idK = 'calId', hashK = 'calHash') => {
       for(const o of list){
         const body = o.cal ? build(o) : null;
         if(!body){
-          if(o.calId){ await this.remove(o.calId); delete o.calId; delete o.calHash; changed = true; }
+          if(o[idK]){ await this.remove(o[idK]); delete o[idK]; delete o[hashK]; changed = true; }
           continue;
         }
         const h = JSON.stringify(body);
-        if(o.calId && o.calHash === h) continue;
-        o.calId = await this.upsert(o.calId, body); o.calHash = h; changed = true;
+        if(o[idK] && o[hashK] === h) continue;
+        o[idK] = await this.upsert(o[idK], body); o[hashK] = h; changed = true;
       }
     };
     try{
       await run(data.events, e => this.forEvent(e));
       await run(data.gifts, g => this.forItem(g));
+      await run(data.gifts, g => this.forTask(g), 'calTaskId', 'calTaskHash');
       await run(data.credits, c => this.forCredit(c));
       while(data.calTrash.length){ await this.remove(data.calTrash[0]); data.calTrash.shift(); changed = true; }
     } finally {
@@ -1056,13 +1187,14 @@ function render(){
   const [, route = '', id] = (location.hash || '#/').split('/');
   const main = document.getElementById('main');
   document.querySelectorAll('[data-nav]').forEach(a => {
-    const on = a.dataset.nav === route || (route === 'p' && a.dataset.nav === 'people');
+    const on = a.dataset.nav === route || ((route === 'p' || route === 'plan') && a.dataset.nav === 'people');
     on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
   });
   if(route === 'people') main.innerHTML = viewPeople();
   else if(route === 'p' && byId(data.people, id)) main.innerHTML = viewPerson(id);
   else if(route === 'settings') main.innerHTML = viewSettings();
   else if(route === 'credits') main.innerHTML = viewCredits();
+  else if(route === 'plan' && byId(data.events, id)) main.innerHTML = viewPlan(id);
   else main.innerHTML = viewDashboard();
   renderSync();
 }
