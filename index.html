@@ -124,6 +124,11 @@ input[type="time"],input[type="url"]{direction:ltr;text-align:right}
 .field[hidden]{display:none}
 input[type="tel"]{direction:ltr;text-align:right}
 
+.chip.yr{background:transparent;border:1px dashed var(--muted);color:var(--muted);font-weight:600}
+.with-clear{display:flex;gap:6px;align-items:center}
+.with-clear input{flex:1;min-width:0}
+.clear{font:inherit;font-size:13px;font-weight:600;background:none;border:0;color:var(--muted);padding:6px 4px;cursor:pointer;text-decoration:underline}
+
 /* empty states */
 .empty{padding:28px 22px;text-align:center;color:var(--muted)}
 .empty p{margin:0 0 14px}
@@ -287,7 +292,7 @@ function evYears(ev){
   return '';
 }
 const upcoming = list => list.map(e => ({e, days:daysUntil(e)})).sort((a, b) => a.days - b.days);
-const ideasOf = pid => data.gifts.filter(g => g.personId === pid && g.status === 'idea');
+const ideasOf = pid => data.gifts.filter(g => g.personId === pid && g.status === 'idea' && !nextOnly(g));
 const ideasText = n => n === 1 ? 'רעיון אחד' : `${n} רעיונות`;
 /* זיכויים */
 const pad = n => String(n).padStart(2, '0');
@@ -321,10 +326,35 @@ const cat = g => CATS[g.category] || CATS.gift;
 const isoOf = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 function addDaysIso(iso, n){ const [y, m, d] = iso.split('-').map(Number); return isoOf(new Date(y, m - 1, d + n)); }
 function fmtShort(iso){ const [y, m, d] = iso.split('-').map(Number); return `${d} ב${MONTHS[m - 1]}${y !== new Date().getFullYear() ? ' ' + y : ''}`; }
+/* לאיזו שנה: years = שנות המופע של האירוע (למשל [2026, 2027]) */
+function baseYear(g){
+  const e = g.eventId && byId(data.events, g.eventId);
+  return e ? nextDate(e).getFullYear() : new Date().getFullYear();
+}
+function yearMode(g){
+  const b = baseYear(g), f = (g.years || []).filter(y => y >= b);
+  if(f.includes(b) && f.includes(b + 1)) return 'both';
+  if(f.length && Math.min(...f) > b) return 'next';
+  return 'this';
+}
+const nextOnly = g => g.status !== 'given' && yearMode(g) === 'next';
+function yearLabel(g){ const m = yearMode(g); return m === 'both' ? 'השנה וגם בשנה הבאה' : m === 'next' ? 'לשנה הבאה' : ''; }
 function itemDate(g){
   if(g.whenDate) return g.whenDate;
   const e = g.eventId && byId(data.events, g.eventId);
-  return e ? isoOf(nextDate(e)) : '';
+  if(!e) return '';
+  const d = nextDate(e);
+  return nextOnly(g) ? isoOf(new Date(d.getFullYear() + 1, e.month - 1, e.day)) : isoOf(d);
+}
+/* כשפריט של "גם וגם" מסומן כבוצע: עותק עובר להיסטוריה, והפריט נשאר לשנה הבאה */
+function complete(g){
+  const occ = g.whenDate ? +g.whenDate.slice(0, 4) : baseYear(g);
+  const later = (g.years || []).filter(y => y > occ);
+  if(!later.length) return false;
+  data.gifts.push({...g, id:uid(), years:[], createdAt:Date.now()});
+  ['calId','calHash','calTaskId','calTaskHash'].forEach(k => delete g[k]);
+  Object.assign(g, {status:'idea', whenDate:'', givenYear:'', bookBy:'', confirmation:'', deposit:'', years:later});
+  return true;
 }
 function whenText(g){
   const d = itemDate(g);
@@ -412,7 +442,7 @@ function viewDashboard(){
       <div class="panel"><ul class="list">${planned.map(g => giftRow(g, true)).join('')}</ul></div></section>`;
   }
 
-  const shopping = data.gifts.filter(g => g.category === 'supplies' && g.status === 'idea');
+  const shopping = data.gifts.filter(g => g.category === 'supplies' && g.status === 'idea' && !nextOnly(g));
   if(shopping.length){
     html += `<section><div class="sec-head"><h2>רשימת קניות</h2></div>
       <div class="panel"><ul class="list">${shopping.map(g => giftRow(g, true)).join('')}</ul></div></section>`;
@@ -424,7 +454,7 @@ function viewDashboard(){
       <div class="panel"><ul class="list">${bought.map(g => giftRow(g, true)).join('')}</ul></div></section>`;
   }
 
-  const top = data.gifts.filter(g => g.status === 'idea' && g.category !== 'supplies' && +g.priority === 1)
+  const top = data.gifts.filter(g => g.status === 'idea' && g.category !== 'supplies' && +g.priority === 1 && !nextOnly(g))
     .sort((a, b) => b.createdAt - a.createdAt).slice(0, 8);
   if(top.length){
     html += `<section><div class="sec-head"><h2>רעיונות בעדיפות גבוהה</h2></div>
@@ -461,8 +491,9 @@ function viewPerson(id){
   if(ui.tab === 'gifts'){
     const f = ui.cat, c = CATS[f], all = f === 'all';
     const items = data.gifts.filter(g => g.personId === id && (all || g.category === f));
-    const ideas = items.filter(g => g.status === 'idea').sort((a, b) => (a.priority - b.priority) || (b.createdAt - a.createdAt));
-    const active = items.filter(g => g.status === 'bought');
+    const ideas = items.filter(g => g.status === 'idea' && !nextOnly(g)).sort((a, b) => (a.priority - b.priority) || (b.createdAt - a.createdAt));
+    const active = items.filter(g => g.status === 'bought' && !nextOnly(g));
+    const later = items.filter(nextOnly);
     const done = items.filter(g => g.status === 'given');
     const filters = [['all','הכול'], ...Object.entries(CATS).map(([k, x]) => [k, x.plural])];
     body += `<div class="filters" role="group" aria-label="סינון לפי קטגוריה">${filters.map(([k, l]) =>
@@ -474,6 +505,10 @@ function viewPerson(id){
     if(active.length){
       body += `<section><div class="sec-head"><h2>${all ? 'נקנה או הוזמן' : c.active}</h2></div>
         <div class="panel"><ul class="list">${active.map(g => giftRow(g, false, all)).join('')}</ul></div></section>`;
+    }
+    if(later.length){
+      body += `<section><div class="sec-head"><h2>לשנה הבאה</h2></div>
+        <div class="panel"><ul class="list">${later.map(g => giftRow(g, false, all)).join('')}</ul></div></section>`;
     }
     body += `<section><div class="sec-head"><h2>${all ? 'מה כבר היה' : c.done}</h2>
       <button class="btn small" data-act="addGift" data-id="${id}" data-status="given">הוספה להיסטוריה</button></div>`;
@@ -580,7 +615,7 @@ function giftBody(g, showPerson, showCat, inPlan){
   const [sUrl, sLabel] = searchLink(g);
   const booking = bookingBits(g);
   return `
-    <div class="title">${esc(g.title)}${showCat || showPerson ? `<span class="chip cat">${c.label}</span>` : ''}${g.status === 'idea' && !inPlan ? `<span class="chip p${g.priority}">${PRIORITY[g.priority]}</span>` : ''}${g.status === 'idea' && inPlan ? `<span class="chip p3">${c.st[0]}</span>` : ''}${g.status === 'bought' ? `<span class="chip p3">${c.st[1]}</span>` : ''}</div>
+    <div class="title">${esc(g.title)}${showCat || showPerson ? `<span class="chip cat">${c.label}</span>` : ''}${g.status === 'idea' && !inPlan ? `<span class="chip p${g.priority}">${PRIORITY[g.priority]}</span>` : ''}${g.status === 'idea' && inPlan ? `<span class="chip p3">${c.st[0]}</span>` : ''}${g.status === 'bought' ? `<span class="chip p3">${c.st[1]}</span>` : ''}${g.status !== 'given' && yearLabel(g) ? `<span class="chip yr">${yearLabel(g)}</span>` : ''}</div>
     ${meta.length ? `<div class="meta">${meta.map(m => m.startsWith('<span') ? m : `<span>${m}</span>`).join('')}</div>` : ''}
     ${booking.length ? `<div class="meta booking">${booking.map(b => `<span>${b}</span>`).join('')}</div>` : ''}
     ${g.notes ? `<p class="note">${esc(g.notes)}</p>` : ''}
@@ -600,7 +635,8 @@ function giftBody(g, showPerson, showCat, inPlan){
 function viewPlan(eid){
   const e = byId(data.events, eid), pid = e.personId;
   const d0 = isoOf(nextDate(e)), from = addDaysIso(todayIso(), -2);
-  const items = data.gifts.filter(g => g.eventId === eid && (itemDate(g) || d0) >= from);
+  const items = data.gifts.filter(g => g.eventId === eid && !nextOnly(g) && (itemDate(g) || d0) >= from);
+  const laterCount = data.gifts.filter(g => g.eventId === eid && nextOnly(g)).length;
   const steps = items.filter(g => g.category !== 'supplies');
   const groups = {[d0]: []};
   steps.forEach(g => (groups[itemDate(g) || d0] ??= []).push(g));
@@ -642,6 +678,7 @@ function viewPlan(eid){
           : `<div class="panel empty"><p>עוד אין כלום ביום הזה. ארוחת בוקר, מתנה, חוויה, ארוחת ערב: מוסיפים שלב לכל אחד, עם שעה אם יש.</p></div>`}
       </section>`;
     }).join('')}
+    ${laterCount ? `<p class="muted plan-tip">${laterCount === 1 ? 'יש עוד פריט אחד' : `יש עוד ${laterCount} פריטים`} לשנה הבאה, בלשונית "תכנון" בדף של ${esc(personName(pid))}.</p>` : ''}
     <p class="muted plan-tip">שלב ביום אחר, למשל ארוחה ביום שישי שלפני, מוסיפים עם "הוספת שלב" ובוחרים לו תאריך.</p>`;
 }
 
@@ -707,6 +744,7 @@ function fieldHtml(f, v, first){
   let input;
   if(f.type === 'select') input = `<select id="${id}" name="${f.name}"${af}>${f.options.map(([k, l]) => opt(k, val, l)).join('')}</select>`;
   else if(f.type === 'textarea') input = `<textarea id="${id}" name="${f.name}" rows="3"${af}>${esc(val)}</textarea>`;
+  else if(f.type === 'date' || f.type === 'time') input = `<div class="with-clear"><input id="${id}" name="${f.name}" type="${f.type}" data-v="${esc(val)}"${af}><button type="button" class="clear" data-clear aria-label="ניקוי: ${esc(f.label)}">ניקוי</button></div>`;
   else input = `<input id="${id}" name="${f.name}" type="${f.type || 'text'}" value="${esc(val)}"${f.required ? ' required' : ''}${f.placeholder ? ` placeholder="${esc(f.placeholder)}"` : ''}${f.type === 'number' ? ' inputmode="decimal" min="0" step="any"' : ''}${af}>`;
   return `<div class="field${f.full ? ' full' : ''}"${grp}><label for="${id}">${f.label}</label>${input}${f.hint ? `<small>${f.hint}</small>` : ''}</div>`;
 }
@@ -718,6 +756,13 @@ function openForm(title, fields, values, onSave){
   const form = dlg.querySelector('form');
   form.addEventListener('submit', e => {
     if(e.submitter && e.submitter.value === 'save') onSave(Object.fromEntries(new FormData(form)));
+  });
+  /* ערך שנכתב ב־JS ולא כמאפיין: כך "איפוס" בבורר התאריך של האייפון מנקה את השדה ולא מחזיר את הערך הקודם */
+  form.querySelectorAll('input[data-v]').forEach(i => { i.value = i.dataset.v; });
+  form.addEventListener('click', e => {
+    const b = e.target.closest('[data-clear]');
+    if(!b) return;
+    const i = b.previousElementSibling; i.value = ''; i.dispatchEvent(new Event('change', {bubbles:true})); i.focus();
   });
   dlg.showModal();
   return form;
@@ -732,7 +777,7 @@ const eventFields = [
   {name:'title', label:'שם האירוע', hint:'לחג או לאירוע אחר, למשל "ראש השנה"'},
   {name:'date', label:'תאריך', type:'date3'},
   {name:'notes', label:'הערות', type:'textarea', full:true},
-  {name:'cal', label:'להוסיף ליומן גוגל, כל שנה', type:'checkbox', hint:'עם תזכורת שבוע לפני ויום לפני'}
+  {name:'cal', label:'להוסיף ליומן גוגל, כל שנה', type:'checkbox', hint:'עם תזכורת ביום עצמו בשעה 9:00'}
 ];
 function itemFields(pid){
   const evs = data.events.filter(e => e.personId === pid);
@@ -749,6 +794,8 @@ function itemFields(pid){
     {name:'whenDate', label:'תאריך', type:'date', hint:'ריק = ביום האירוע'},
     {name:'whenTime', label:'משעה', type:'time'},
     {name:'endTime', label:'עד שעה', type:'time', hint:'לא חובה'},
+    {name:'yearMode', label:'לאיזו שנה', type:'select', full:true, options:[['this','השנה (הפעם הקרובה)'],['next','לשנה הבאה'],['both','גם השנה וגם בשנה הבאה']],
+      hint:'לפי האירוע שנבחר. "גם וגם": אחרי שמסמנים שבוצע, הפריט נשאר ברשימה לשנה הבאה.'},
     {name:'cal', label:'להוסיף ליומן גוגל', type:'checkbox', hint:'צריך תאריך או אירוע. אם יש "להזמין עד", גם הוא ייכנס ליומן.'},
     {name:'h2', label:'פרטי הזמנה', type:'heading', group:'booking'},
     {name:'phone', label:'טלפון', type:'tel', group:'booking'},
@@ -847,13 +894,15 @@ const ACTIONS = {
     const next = upcoming(data.events.filter(e => e.personId === pid))[0];
     const form = openForm(status === 'given' ? 'הוספה להיסטוריה' : 'רעיון חדש', itemFields(pid),
       {status, category, priority:2, eventId: status === 'given' ? '' : (next?.e.id || ''), givenYear: status === 'given' ? new Date().getFullYear() : ''}, v => {
-        data.gifts.push(giftFromForm({id:uid(), personId:pid, createdAt:Date.now()}, v)); commit();
+        const g = {id:uid(), personId:pid, createdAt:Date.now()}; data.gifts.push(g); giftFromForm(g, v); commit();
       });
     wireItemForm(form);
   },
   editGift(id){
     const g = byId(data.gifts, id);
-    wireItemForm(openForm('עריכה', itemFields(g.personId), g, v => { giftFromForm(g, v); commit(); }));
+    wireItemForm(openForm('עריכה', itemFields(g.personId), {...g, yearMode:yearMode(g)}, v => {
+      const split = giftFromForm(g, v); commit(); if(split) toast('נשמר בהיסטוריה, והפריט נשאר לשנה הבאה');
+    }));
   },
   delGift(id){
     const g = byId(data.gifts, id);
@@ -867,14 +916,15 @@ const ACTIONS = {
     g.status = 'given';
     if(!g.whenDate && g.eventId) g.whenDate = itemDate(g);
     g.givenYear = g.givenYear || (g.whenDate ? +g.whenDate.slice(0, 4) : new Date().getFullYear());
-    commit(); toast('נוסף להיסטוריה');
+    const split = complete(g);
+    commit(); toast(split ? 'נשמר בהיסטוריה, והפריט נשאר לשנה הבאה' : 'נוסף להיסטוריה');
   },
   cat(k){ ui.cat = k; render(); },
   addStep(eid, btn){
     const e = byId(data.events, eid), d = btn?.dataset.date || '';
     const form = openForm('שלב חדש בתכנון', itemFields(e.personId),
       {category:'plan', status:'idea', priority:2, eventId:eid, whenDate: d && d !== isoOf(nextDate(e)) ? d : ''}, v => {
-        data.gifts.push(giftFromForm({id:uid(), personId:e.personId, createdAt:Date.now()}, v)); commit();
+        const g = {id:uid(), personId:e.personId, createdAt:Date.now()}; data.gifts.push(g); giftFromForm(g, v); commit();
       });
     wireItemForm(form);
   },
@@ -931,18 +981,22 @@ function creditFromForm(v, amount){
 }
 
 function giftFromForm(g, v){
+  const was = g.status;
   Object.assign(g, {
     title:v.title.trim(), category:v.category, status:v.status, priority:+v.priority, price:num(v.price), store:v.store.trim(),
     link:v.link.trim(), notes:v.notes.trim(), eventId:v.eventId, whenDate:v.whenDate || '', whenTime:v.whenTime || '',
     cal:v.cal === 'on', givenYear:num(v.givenYear), endTime:v.endTime || '', phone:v.phone.trim(),
     confirmation:v.confirmation.trim(), guests:num(v.guests), deposit:num(v.deposit), bookBy:v.bookBy || ''
   });
+  const b = baseYear(g), mode = v.yearMode || 'this';
+  g.years = mode === 'both' ? [b, b + 1] : mode === 'next' ? [b + 1] : [];
   freeze(g);
   if(g.status === 'given'){
     if(!g.whenDate && g.eventId) g.whenDate = itemDate(g);
     if(!g.givenYear) g.givenYear = g.whenDate ? +g.whenDate.slice(0, 4) : new Date().getFullYear();
+    if(was !== 'given') return complete(g);
   }
-  return g;
+  return false;
 }
 
 document.addEventListener('click', e => {
@@ -1061,7 +1115,7 @@ const Cal = {
   forEvent(e){
     const start = `2020-${pad(e.month)}-${pad(e.day)}`;
     return {summary:`${e.type === 'birthday' ? '🎂 ' : ''}${evName(e)}: ${personName(e.personId)}`, description:e.notes || '',
-      ...allDay(start), recurrence:['RRULE:FREQ=YEARLY'], reminders:pops(6 * 1440 + DAY_BEFORE_9, DAY_BEFORE_9), transparency:'transparent'};
+      ...timed(start, '09:00', 0.5), recurrence:['RRULE:FREQ=YEARLY'], reminders:pops(0), transparency:'transparent'};
   },
   forItem(g){
     const d = itemDate(g);
