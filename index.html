@@ -129,6 +129,23 @@ input[type="tel"]{direction:ltr;text-align:right}
 .with-clear input{flex:1;min-width:0}
 .clear{font:inherit;font-size:13px;font-weight:600;background:none;border:0;color:var(--muted);padding:6px 4px;cursor:pointer;text-decoration:underline}
 
+/* this-year switch & gift block */
+.item-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.yt{flex:none;display:inline-flex;align-items:center;gap:6px;font:inherit;font-size:13px;font-weight:700;color:var(--muted);background:none;border:0;padding:2px 0;cursor:pointer}
+.yt-track{position:relative;width:32px;height:18px;border-radius:999px;background:var(--line);transition:background .15s}
+.yt-track::after{content:"";position:absolute;top:2px;right:2px;width:14px;height:14px;border-radius:50%;background:var(--surface);box-shadow:0 1px 2px rgb(0 0 0 / .25);transition:transform .15s}
+.yt[aria-checked="true"]{color:var(--ink)}
+.yt[aria-checked="true"] .yt-track{background:#2F8F6B}
+.yt[aria-checked="true"] .yt-track::after{transform:translateX(-14px)}
+.sublist{list-style:none;margin:10px 0 0;padding:0;border:1px solid var(--line);border-radius:10px}
+.sublist li{display:flex;justify-content:space-between;align-items:center;gap:8px 12px;padding:8px 12px;border-top:1px solid var(--line);flex-wrap:wrap}
+.sublist li:first-child{border-top:0}
+.sub-main{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.sub-main .chip{margin:0}
+.sub-title{font-weight:600}
+.sub-actions{display:flex;align-items:center;gap:14px}
+@media (prefers-reduced-motion:reduce){.yt-track,.yt-track::after{transition:none}}
+
 /* empty states */
 .empty{padding:28px 22px;text-align:center;color:var(--muted)}
 .empty p{margin:0 0 14px}
@@ -338,6 +355,26 @@ function yearMode(g){
   return 'this';
 }
 const nextOnly = g => g.status !== 'given' && yearMode(g) === 'next';
+const isThisYear = g => !!(g.eventId || g.whenDate) && !nextOnly(g);
+function defaultEvent(pid){
+  const evs = upcoming(data.events.filter(e => e.personId === pid));
+  return (evs.find(x => x.e.type === 'birthday') || evs[0])?.e || null;
+}
+function yearToggle(g){
+  if(g.status === 'given') return '';
+  const on = isThisYear(g);
+  return `<button class="yt" role="switch" aria-checked="${on}" data-act="toggleYear" data-id="${g.id}" aria-label="${esc(g.title)}: ${on ? 'מתוכנן להשנה' : 'לא מתוכנן להשנה'}"><span class="yt-track"></span>השנה</button>`;
+}
+function giveItem(g){
+  g.status = 'given';
+  if(!g.whenDate && g.eventId) g.whenDate = itemDate(g);
+  g.givenYear = g.givenYear || (g.whenDate ? +g.whenDate.slice(0, 4) : new Date().getFullYear());
+  return complete(g);
+}
+function planItems(e){
+  const d0 = isoOf(nextDate(e)), from = addDaysIso(todayIso(), -2);
+  return data.gifts.filter(g => g.eventId === e.id && !nextOnly(g) && (itemDate(g) || d0) >= from);
+}
 function yearLabel(g){ const m = yearMode(g); return m === 'both' ? 'השנה וגם בשנה הבאה' : m === 'next' ? 'לשנה הבאה' : ''; }
 function itemDate(g){
   if(g.whenDate) return g.whenDate;
@@ -615,7 +652,7 @@ function giftBody(g, showPerson, showCat, inPlan){
   const [sUrl, sLabel] = searchLink(g);
   const booking = bookingBits(g);
   return `
-    <div class="title">${esc(g.title)}${showCat || showPerson ? `<span class="chip cat">${c.label}</span>` : ''}${g.status === 'idea' && !inPlan ? `<span class="chip p${g.priority}">${PRIORITY[g.priority]}</span>` : ''}${g.status === 'idea' && inPlan ? `<span class="chip p3">${c.st[0]}</span>` : ''}${g.status === 'bought' ? `<span class="chip p3">${c.st[1]}</span>` : ''}${g.status !== 'given' && yearLabel(g) ? `<span class="chip yr">${yearLabel(g)}</span>` : ''}</div>
+    <div class="item-head"><div class="title">${esc(g.title)}${showCat || showPerson ? `<span class="chip cat">${c.label}</span>` : ''}${g.status === 'idea' && !inPlan ? `<span class="chip p${g.priority}">${PRIORITY[g.priority]}</span>` : ''}${g.status === 'idea' && inPlan ? `<span class="chip p3">${c.st[0]}</span>` : ''}${g.status === 'bought' ? `<span class="chip p3">${c.st[1]}</span>` : ''}${g.status !== 'given' && yearLabel(g) ? `<span class="chip yr">${yearLabel(g)}</span>` : ''}</div>${yearToggle(g)}</div>
     ${meta.length ? `<div class="meta">${meta.map(m => m.startsWith('<span') ? m : `<span>${m}</span>`).join('')}</div>` : ''}
     ${booking.length ? `<div class="meta booking">${booking.map(b => `<span>${b}</span>`).join('')}</div>` : ''}
     ${g.notes ? `<p class="note">${esc(g.notes)}</p>` : ''}
@@ -634,11 +671,12 @@ function giftBody(g, showPerson, showCat, inPlan){
 /* ---------- תכנון היום ---------- */
 function viewPlan(eid){
   const e = byId(data.events, eid), pid = e.personId;
-  const d0 = isoOf(nextDate(e)), from = addDaysIso(todayIso(), -2);
-  const items = data.gifts.filter(g => g.eventId === eid && !nextOnly(g) && (itemDate(g) || d0) >= from);
+  const d0 = isoOf(nextDate(e));
+  const items = planItems(e);
   const laterCount = data.gifts.filter(g => g.eventId === eid && nextOnly(g)).length;
-  const steps = items.filter(g => g.category !== 'supplies');
-  const groups = {[d0]: []};
+  const gifts = items.filter(g => g.category === 'gift');
+  const steps = items.filter(g => g.category !== 'supplies' && g.category !== 'gift');
+  const groups = {[d0]: gifts.length ? [{block:true, whenTime:e.giftTime || ''}] : []};
   steps.forEach(g => (groups[itemDate(g) || d0] ??= []).push(g));
   const dates = Object.keys(groups).sort();
 
@@ -653,14 +691,35 @@ function viewPlan(eid){
     todo.push(`<li class="row"><div><div class="title">לקנות: ${esc(g.title)}</div>${g.store ? `<div class="meta"><span>${esc(g.store)}</span></div>` : ''}</div>
       <button class="btn small" data-act="markBought" data-id="${g.id}">קניתי</button></li>`);
   });
-  if(!items.some(g => g.category === 'gift' && g.status !== 'idea')){
+  if(!gifts.length){
     const ideas = data.gifts.filter(g => g.personId === pid && g.category === 'gift' && g.status === 'idea').length;
-    todo.push(`<li class="row"><div><div class="title">עוד לא נקנתה מתנה</div>
-      <div class="meta"><span>${ideas ? `יש ${ideasText(ideas)} למתנה` : 'אין עדיין רעיונות למתנה'}</span></div></div>
-      <a class="btn small" href="#/p/${pid}" data-act="cat" data-id="gift">לרעיונות</a></li>`);
+    todo.push(`<li class="row"><div><div class="title">עוד לא נבחרו מתנות להשנה</div>
+      <div class="meta"><span>${ideas ? `יש ${ideasText(ideas)} למתנה. מסמנים "השנה" ליד מה שבחרת.` : 'אין עדיין רעיונות למתנה'}</span></div></div>
+      <button class="btn small" data-act="goIdeas" data-id="${pid}">לרעיונות</button></li>`);
+  } else {
+    const toBuy = gifts.filter(g => g.status === 'idea').length;
+    if(toBuy) todo.push(`<li class="row"><div><div class="title">${toBuy === 1 ? 'מתנה אחת עוד לא נקנתה' : `${toBuy} מתנות עוד לא נקנו`}</div>
+      <div class="meta"><span>הפירוט בשלב "מסירת המתנות"</span></div></div></li>`);
   }
 
-  const stepLi = g => `<li class="step${g.status === 'given' ? ' past' : ''}">
+  const ST = {idea:0, bought:1, given:2};
+  const giftBlock = () => {
+    const total = gifts.reduce((sum, g) => sum + (+g.price || 0), 0);
+    const bought = gifts.filter(g => g.status === 'bought');
+    return `<li class="step${gifts.every(g => g.status === 'given') ? ' past' : ''}">
+      <div class="time${e.giftTime ? '' : ' all'}">${e.giftTime || 'במהלך<br>היום'}</div>
+      <div><div class="title">מסירת המתנות<span class="chip cat">${gifts.length === 1 ? 'מתנה אחת' : gifts.length + ' מתנות'}</span></div>
+        ${total ? `<div class="meta"><span>סך הכול ${money(total)}</span></div>` : ''}
+        <ul class="sublist">${gifts.map(g => `<li>
+          <div class="sub-main"><span class="sub-title">${esc(g.title)}</span><span class="chip p3">${CATS.gift.st[ST[g.status]]}</span>${g.price !== '' && g.price != null ? `<span class="muted">${money(g.price)}</span>` : ''}</div>
+          <div class="sub-actions">${g.status === 'idea' ? `<button class="linkbtn" data-act="markBought" data-id="${g.id}">קניתי</button>` : ''}
+            <button class="linkbtn" data-act="editGift" data-id="${g.id}">עריכה</button>${yearToggle(g)}</div></li>`).join('')}</ul>
+        <div class="actions"><button class="btn small ghost" data-act="giftTime" data-id="${eid}">${e.giftTime ? 'שינוי שעה' : 'קביעת שעה'}</button>
+          ${bought.length ? `<button class="btn small" data-act="giveAll" data-id="${eid}">נתתי את כולן</button>` : ''}
+          <button class="btn small ghost" data-act="goIdeas" data-id="${pid}">הוספת מתנה</button></div>
+      </div></li>`;
+  };
+  const stepLi = g => g.block ? giftBlock() : `<li class="step${g.status === 'given' ? ' past' : ''}">
     <div class="time${g.whenTime ? '' : ' all'}">${g.whenTime ? `${g.whenTime}${g.endTime ? `<small>עד ${g.endTime}</small>` : ''}` : 'במהלך<br>היום'}</div>
     <div>${giftBody(g, false, true, true)}</div></li>`;
   const byTime = (a, b) => (a.whenTime || '') < (b.whenTime || '') ? -1 : 1;
@@ -893,7 +952,7 @@ const ACTIONS = {
     const category = ui.cat !== 'all' ? ui.cat : 'gift';
     const next = upcoming(data.events.filter(e => e.personId === pid))[0];
     const form = openForm(status === 'given' ? 'הוספה להיסטוריה' : 'רעיון חדש', itemFields(pid),
-      {status, category, priority:2, eventId: status === 'given' ? '' : (next?.e.id || ''), givenYear: status === 'given' ? new Date().getFullYear() : ''}, v => {
+      {status, category, priority:2, eventId:'', givenYear: status === 'given' ? new Date().getFullYear() : ''}, v => {
         const g = {id:uid(), personId:pid, createdAt:Date.now()}; data.gifts.push(g); giftFromForm(g, v); commit();
       });
     wireItemForm(form);
@@ -913,13 +972,40 @@ const ACTIONS = {
   markBought(id){ const g = byId(data.gifts, id); g.status = 'bought'; freeze(g); commit(); toast(`סומן: ${cat(g).st[1]}`); },
   markGiven(id){
     const g = byId(data.gifts, id);
-    g.status = 'given';
-    if(!g.whenDate && g.eventId) g.whenDate = itemDate(g);
-    g.givenYear = g.givenYear || (g.whenDate ? +g.whenDate.slice(0, 4) : new Date().getFullYear());
-    const split = complete(g);
+    const split = giveItem(g);
     commit(); toast(split ? 'נשמר בהיסטוריה, והפריט נשאר לשנה הבאה' : 'נוסף להיסטוריה');
   },
   cat(k){ ui.cat = k; render(); },
+  goIdeas(pid){ ui.cat = 'gift'; ui.pid = null; ui.nextTab = 'gifts'; location.hash = '#/p/' + pid; },
+  toggleYear(id){
+    const g = byId(data.gifts, id);
+    if(isThisYear(g)){
+      if(yearMode(g) === 'both') g.years = [baseYear(g) + 1];
+      else { g.eventId = ''; g.whenDate = ''; g.years = []; }
+      commit(); toast('הוצא מהתכנון של השנה');
+      return;
+    }
+    if(!g.eventId){
+      const e = defaultEvent(g.personId);
+      if(!e && !g.whenDate){ toast('קודם מוסיפים תאריך, למשל יום הולדת, בלשונית "תאריכים"'); return; }
+      if(e) g.eventId = e.id;
+    }
+    if(nextOnly(g)){ const b = baseYear(g); g.years = [b, b + 1]; }
+    commit();
+    const e = byId(data.events, g.eventId);
+    toast(e ? `נוסף לתכנון של ${evName(e)}` : 'נוסף לתכנון של השנה');
+  },
+  giftTime(eid){
+    const e = byId(data.events, eid);
+    openForm('השעה של מסירת המתנות', [{name:'giftTime', label:'שעה', type:'time', full:true, hint:'ריק = במהלך היום. השעה תופיע גם ביומן, אם המתנות מסומנות ליומן.'}],
+      {giftTime:e.giftTime || ''}, v => { e.giftTime = v.giftTime || ''; commit(); });
+  },
+  giveAll(eid){
+    const e = byId(data.events, eid);
+    const list = planItems(e).filter(g => g.category === 'gift' && g.status === 'bought');
+    list.forEach(giveItem);
+    commit(); toast(list.length === 1 ? 'המתנה נוספה להיסטוריה' : `${list.length} מתנות נוספו להיסטוריה`);
+  },
   addStep(eid, btn){
     const e = byId(data.events, eid), d = btn?.dataset.date || '';
     const form = openForm('שלב חדש בתכנון', itemFields(e.personId),
@@ -1120,14 +1206,15 @@ const Cal = {
   forItem(g){
     const d = itemDate(g);
     if(!d) return null;
-    const c = cat(g);
+    const c = cat(g), ev = g.eventId && byId(data.events, g.eventId);
+    const tm = g.whenTime || (g.category === 'gift' && ev ? ev.giftTime || '' : '');
     return {summary:`${c.icon} ${c.label}: ${g.title} (${personName(g.personId)})`,
       description:[g.store, money(g.price), g.phone ? 'טלפון: ' + g.phone : '', g.confirmation ? 'אישור: ' + g.confirmation : '',
         g.guests ? 'אנשים: ' + g.guests : '', g.deposit ? 'מקדמה: ' + money(g.deposit) : '', safeUrl(g.link), g.notes].filter(Boolean).join('\n'),
       location:BOOKING_CATS.includes(g.category) && g.category !== 'cake' ? (g.store || '') : '',
-      ...(g.whenTime ? timed(d, g.whenTime, g.category === 'restaurant' ? 2 : 1, g.endTime) : allDay(d)),
-      reminders: g.whenTime ? pops(1440, 120) : pops(DAY_BEFORE_9),
-      transparency: g.whenTime ? 'opaque' : 'transparent'};
+      ...(tm ? timed(d, tm, g.category === 'restaurant' ? 2 : 1, g.whenTime ? g.endTime : '') : allDay(d)),
+      reminders: tm ? pops(1440, 120) : pops(DAY_BEFORE_9),
+      transparency: tm ? 'opaque' : 'transparent'};
   },
   forTask(g){
     if(g.status !== 'idea' || !g.bookBy) return null;
